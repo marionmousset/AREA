@@ -57,13 +57,11 @@ for wf in results:
 
 events.create_index([("hook_id", 1), ("external_event_id", 1)], unique=True)
 
-events.insert_one({"hook_id": 1, "external_event_id": "msg-42"})
-print("1er événement msg-42 inséré")
+events.insert_one({"hook_id": 1, "external_event_id": "abce123"})
+print("1er événement abce123 inséré")
 
 try:
-    events.insert_one({"hook_id": 1, "external_event_id": "msg-42"})
+    events.insert_one({"hook_id": 1, "external_event_id": "abce123"})
     print("ERREUR : le doublon a été accepté")
 except DuplicateKeyError:
     print("Doublon refusé par la base")
-
-print("Nombre d'événements :", events.count_documents({}))
