@@ -5,7 +5,7 @@ on:
 
 concurrency:
   group: mirror-$ub.event.pull_request.base.ref }}
-  cancel-in-progress: fa{{ githlse
+  cancel-in-progress: false
 
 env:
   TEK: EpitechPGE3-2026/G-YEP-500-REN-5-1-area-1
