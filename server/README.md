@@ -1,0 +1,73 @@
+# server/ — AREA application server
+
+FastAPI application that holds **all the business logic**: authentication, service catalogue, workflow engine and hooks. Web and mobile clients only handle presentation and talk to this server through the HTTP API described by OpenAPI (the contract between clients and server).
+
+## Stack
+
+| Concern | Choice |
+|---|---|
+| Language / framework | Python, FastAPI |
+| Configuration | `pydantic-settings`, read from the environment (`AREA_*`) |
+| Persistence | PostgreSQL 17 through SQLAlchemy 2 (`psycopg`), migrations with Alembic |
+| Tests / lint | pytest, Schemathesis (OpenAPI contract), ruff |
+
+See `docs/` for the selection documents and the reasons behind each choice.
+
+## Layout
+
+```
+server/
+├── pyproject.toml
+├── .env.example          # versioned template; the real .env is git-ignored
+├── Dockerfile
+├── app/
+│   ├── main.py           # create_app() + lifespan
+│   ├── core/config.py    # Settings (pydantic-settings)
+│   ├── api/              # HTTP only: routing, validation, status codes
+│   │   ├── deps.py
+│   │   └── v1/           # versioned routers: health, auth, catalog, workflows
+│   ├── schemas/          # Pydantic models (API input/output, errors included)
+│   ├── models/           # persistence models
+│   ├── connectors/       # one module per Service (Actions / REActions)
+│   ├── engine/           # workflow execution
+│   └── hooks/            # event detection and scheduling
+└── tests/
+```
+
+Rule: `api/` contains HTTP concerns only. Business logic lives in `connectors/`, `engine/` and `hooks/`, behind abstractions.
+
+## Getting started (local)
+
+Run everything from `server/` (the `.env` file is looked up in the current directory).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+cp .env.example .env        # then edit the values
+uvicorn app.main:app --reload --reload-dir app
+```
+
+- Interactive API docs: http://localhost:8000/docs
+- OpenAPI description: http://localhost:8000/api/v1/openapi.json
+- Health check: http://localhost:8000/api/v1/health
+
+## Configuration
+
+
+| Variable | Required | Description |
+|---|---|---|
+| `AREA_DATABASE_URL` | yes | PostgreSQL DSN. In Docker Compose the host is the service name (`db`), not `localhost` |
+| `AREA_SECRET_KEY` | yes | Token signing key. No default on purpose: the app refuses to start without it |
+| `AREA_ENVIRONMENT` | no | `dev` (default), `test` or `prod` |
+| `AREA_CORS_ORIGINS` | no | Allowed web origins (JSON list) |
+| `AREA_GITHUB__CLIENT_ID` / `__CLIENT_SECRET` | no | OAuth2 credentials per provider |
+
+
+
+The OpenAPI contract test must fail whenever the implementation and the description disagree.
+
+## Contributing
+
+Adding a Service, Action, REAction or workflow node: see `HOWTOCONTRIBUTE.md` at the repository root.
