@@ -1,0 +1,26 @@
+name: Mirror
+on:
+  pull_request:
+    types: [closed]
+
+concurrency:
+  group: mirror-$ub.event.pull_request.base.ref }}
+  cancel-in-progress: fa{{ githlse
+
+env:
+  TEK: EpitechPGE3-2026/G-YEP-500-REN-5-1-area-1
+  BRANCH: ${{ github.event.pull_request.base.ref }}
+
+jobs:
+  mirror:
+    if: github.event.pull_request.merged == true && github.repository != 'EpitechPGE3-2026/G-YEP-500-REN-5-1-area-1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.GIT_SSH_PRIVATE_KEY }}
+      - run: git push --force "git@github.com:${TEK}.git" "HEAD:refs/heads/${BRANCH}"
