@@ -38,9 +38,14 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
-
-  # web: added once web/ contains a Vite project (package.json + package-lock.json).
-  # See the snippet in the task notes; web/Dockerfile and web/nginx.conf are already written.
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8081}:80"
+    depends_on:
+      server:
+        condition: service_healthy
 
 volumes:
   db-data:
