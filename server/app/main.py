@@ -18,13 +18,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
 
     app = FastAPI(
-        title=settings.app_name,
-        version="0.1.0",
-        debug=settings.debug,
-        lifespan=lifespan,
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url="/docs",   # interface navigable exigée par le sujet
-    )
+    title=settings.app_name,
+    version="0.1.0",
+    description="AREA application server: authentication, service catalogue, workflows.",
+    debug=settings.debug,
+    lifespan=lifespan,
+    openapi_url="/openapi.json",   # la spec, contrat avec les clients
+    docs_url="/docs",              # Swagger UI, interface navigable
+    redoc_url="/redoc",            # optionnel, lecture seule
+    openapi_tags=[
+        {"name": "health", "description": "État du serveur et de ses dépendances"},
+        {"name": "auth", "description": "Inscription, connexion locale, OIDC"},
+        {"name": "catalog", "description": "Services, Actions et REActions disponibles"},
+        {"name": "workflows", "description": "Création et gestion des workflows"},
+    ],
+)
 
     app.add_middleware(
         CORSMiddleware,
