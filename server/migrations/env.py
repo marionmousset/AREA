@@ -1,19 +1,24 @@
+import os
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 
-from app.core.config import get_settings
 from app.models.base import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
-# L'URL vient de AREA_DATABASE_URL (.env), comme pour le serveur, % doublé car l'ini l'interprète
-config.set_main_option("sqlalchemy.url", str(get_settings().database_url).replace("%", "%%"))
+# Migrations use their own URL if given, otherwise the application's one (single role),
+# and never need the application's settings (no secret key). "%" is doubled because
+# the ini interpolates it.
+migration_url = os.environ.get("AREA_MIGRATION_DATABASE_URL") or os.environ.get(
+    "AREA_DATABASE_URL"
+)
+if not migration_url:
+    raise RuntimeError("Set AREA_MIGRATION_DATABASE_URL or AREA_DATABASE_URL")
+config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
