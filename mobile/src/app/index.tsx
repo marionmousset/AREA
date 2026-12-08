@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import { Text, View, StyleSheet } from "react-native";
 
 export default function Index() {
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
+      <Text>{t('home.title')}</Text>
     </View>
   );
 }
