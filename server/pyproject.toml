@@ -1,0 +1,19 @@
+[project]
+name = "area-server"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]",
+    "pydantic-settings",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "httpx",
+    "schemathesis",
+    "ruff",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]

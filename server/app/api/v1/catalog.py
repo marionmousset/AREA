@@ -1,7 +1,12 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
+from app.core.errors import AppError
+from app.schemas.errors import error_responses
 
-router = APIRouter(prefix="/catalog", tags=["catalog"])
+router = APIRouter(prefix="/catalog", tags=["catalog"], responses=error_responses(401, 403))
+
+@router.get("/{catalog_id}", responses=error_responses(404))
+async def get_catalog(catalog_id: int): raise AppError(404, "catalog_not_found", f"catalog {catalog_id} does not exist.")
 
 
 class ActionDescriptor(BaseModel):

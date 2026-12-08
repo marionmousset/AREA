@@ -5,13 +5,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
+from app.core.errors import register_error_handlers
+from app.schemas.errors import COMMON_RESPONSES
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup : engine DB, scheduler des hooks, registre des connecteurs...
     yield
-    # Shutdown : arrêt propre du scheduler, fermeture des connexions
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -22,9 +22,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.1.0",
         debug=settings.debug,
         lifespan=lifespan,
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url="/docs",   # interface navigable exigée par le sujet
+        openapi_url="/openapi.json",
+        docs_url="/docs",
+        redoc_url="/redoc",
+        responses=COMMON_RESPONSES,
     )
+
+    register_error_handlers(app)
 
     app.add_middleware(
         CORSMiddleware,
