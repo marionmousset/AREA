@@ -1,31 +1,75 @@
-# web/ — AREA web client
+# React + TypeScript + Vite
 
-Single-page application used from the browser. It handles **presentation and interaction only**; every rule is enforced by the application server.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-## Stack
+Currently, two official plugins are available:
 
-| Concern | Choice |
-|---|---|
-| Framework | React + TypeScript, built with Vite (static SPA, no SSR meta-framework) |
-| Serving | Static build served by nginx in Docker |
-| API client | Typed client generated from the server's `/api/v1/openapi.json` |
-| Tests | Vitest + Testing Library, Playwright for end-to-end |
-| Accessibility | `eslint-plugin-jsx-a11y`, audit tooling documented in `docs/` |
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
+## React Compiler
 
-## Getting started
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
+## Expanding the ESLint configuration
 
-The server address is read from the environment at build/run time). The server must allow the web origin through.
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
 
-## Principles
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
 
-- **Contract first**: types come from the OpenAPI description, not from hand-written copies.
-- **No hard-coded catalogue**: Services, Actions and REActions are discovered from the server and rendered dynamically.
-- **Builder**: ordered list of steps with a condition block as the primary, accessible builder (WCAG AA). A canvas is a possible later addition.
-- **Security**: no long-lived tokens in `localStorage`; no raw HTML rendering (`dangerouslySetInnerHTML` banned by lint); authorization code flow with PKCE; `{{ ... }}` references are inserted, never evaluated, by the client.
-- **Accessibility and i18n**: WCAG AA and at least two languages across the main flow (registration to AREA creation).
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
 
-## Docker
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
 
-The web image is built and run through the root `docker-compose.yml`. Commands and resulting endpoints are listed in the root `README.md`.
+```
+
+You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+
+```
