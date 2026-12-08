@@ -4,6 +4,9 @@ dist/
 
 .venv/
 __pycache__/
+server/__pycache__/
+server/app/api/v1/__pycache__/
+server/app/core/__pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
