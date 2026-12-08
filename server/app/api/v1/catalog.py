@@ -1,11 +1,11 @@
 
+from typing import Any
+
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from typing import Any
 
 from app.core.errors import AppError
 from app.schemas.errors import error_responses
-
 
 router = APIRouter(prefix="/catalog",tags=["catalog"], responses=error_responses(401, 403),
 )
