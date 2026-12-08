@@ -1,0 +1,83 @@
+import { DarkTheme, DefaultTheme, type Theme } from 'expo-router/react-navigation';
+
+// Palette: Jet Black #2C363F, Blush Rose #E75A7C, Ivory #F2F5EA, Dust Grey #D6DBD2
+// Keep in sync with the CSS variables in global.css.
+export const THEME = {
+  light: {
+    background: 'hsl(76 35.5% 93.9%)',
+    foreground: 'hsl(208 17.8% 21%)',
+    card: 'hsl(76 35.5% 97%)',
+    cardForeground: 'hsl(208 17.8% 21%)',
+    popover: 'hsl(76 35.5% 97%)',
+    popoverForeground: 'hsl(208 17.8% 21%)',
+    primary: 'hsl(208 17.8% 21%)',
+    primaryForeground: 'hsl(76 35.5% 93.9%)',
+    secondary: 'hsl(93 11.1% 84.1%)',
+    secondaryForeground: 'hsl(208 17.8% 21%)',
+    muted: 'hsl(93 11.1% 84.1%)',
+    mutedForeground: 'hsl(208 12% 38%)',
+    accent: 'hsl(346 74.6% 62.9%)',
+    accentForeground: 'hsl(208 17.8% 21%)',
+    destructive: 'hsl(0 72% 45%)',
+    border: 'hsl(93 11.1% 78%)',
+    input: 'hsl(93 11.1% 78%)',
+    ring: 'hsl(346 74.6% 62.9%)',
+    radius: '0.625rem',
+    chart1: 'hsl(346 74.6% 62.9%)',
+    chart2: 'hsl(208 17.8% 21%)',
+    chart3: 'hsl(93 11.1% 60%)',
+    chart4: 'hsl(208 25% 45%)',
+    chart5: 'hsl(346 60% 80%)',
+  },
+  dark: {
+    background: 'hsl(208 17.8% 21%)',
+    foreground: 'hsl(76 35.5% 93.9%)',
+    card: 'hsl(208 17.8% 25%)',
+    cardForeground: 'hsl(76 35.5% 93.9%)',
+    popover: 'hsl(208 17.8% 25%)',
+    popoverForeground: 'hsl(76 35.5% 93.9%)',
+    primary: 'hsl(76 35.5% 93.9%)',
+    primaryForeground: 'hsl(208 17.8% 21%)',
+    secondary: 'hsl(208 15% 30%)',
+    secondaryForeground: 'hsl(76 35.5% 93.9%)',
+    muted: 'hsl(208 15% 30%)',
+    mutedForeground: 'hsl(93 11.1% 84.1%)',
+    accent: 'hsl(346 74.6% 62.9%)',
+    accentForeground: 'hsl(208 17.8% 21%)',
+    destructive: 'hsl(0 70.9% 59.4%)',
+    border: 'hsl(208 15% 32%)',
+    input: 'hsl(208 15% 32%)',
+    ring: 'hsl(346 74.6% 62.9%)',
+    radius: '0.625rem',
+    chart1: 'hsl(346 74.6% 62.9%)',
+    chart2: 'hsl(76 35.5% 93.9%)',
+    chart3: 'hsl(93 11.1% 70%)',
+    chart4: 'hsl(208 30% 60%)',
+    chart5: 'hsl(346 60% 80%)',
+  },
+};
+
+export const NAV_THEME: Record<'light' | 'dark', Theme> = {
+  light: {
+    ...DefaultTheme,
+    colors: {
+      background: THEME.light.background,
+      border: THEME.light.border,
+      card: THEME.light.card,
+      notification: THEME.light.destructive,
+      primary: THEME.light.primary,
+      text: THEME.light.foreground,
+    },
+  },
+  dark: {
+    ...DarkTheme,
+    colors: {
+      background: THEME.dark.background,
+      border: THEME.dark.border,
+      card: THEME.dark.card,
+      notification: THEME.dark.destructive,
+      primary: THEME.dark.primary,
+      text: THEME.dark.foreground,
+    },
+  },
+};
