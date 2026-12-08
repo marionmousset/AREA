@@ -1,3 +1,13 @@
+node_modules/
+dist/
+.expo/
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
 .env
 .env.*
 !.env.example
