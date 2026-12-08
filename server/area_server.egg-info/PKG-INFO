@@ -6,6 +6,7 @@ Requires-Dist: fastapi[standard]
 Requires-Dist: pydantic-settings
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
 Requires-Dist: httpx; extra == "dev"
 Requires-Dist: schemathesis; extra == "dev"
 Requires-Dist: ruff; extra == "dev"
