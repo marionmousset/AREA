@@ -1,6 +1,15 @@
-from sqlalchemy import create_engine, text, ForeignKey, String, JSON, UniqueConstraint, select, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session
+from sqlalchemy import (
+    JSON,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    create_engine,
+    func,
+    select,
+    text,
+)
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
 engine = create_engine("mysql+pymysql://root:spike@localhost:3306/spike")
 

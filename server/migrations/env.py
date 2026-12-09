@@ -4,7 +4,6 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from app.core.config import get_settings
 from app.models import Base
 
 # this is the Alembic Config object, which provides
@@ -14,9 +13,7 @@ config = context.config
 # Migrations use their own URL if given, otherwise the application's one (single role),
 # and never need the application's settings (no secret key). "%" is doubled because
 # the ini interpolates it.
-migration_url = os.environ.get("AREA_MIGRATION_DATABASE_URL") or os.environ.get(
-    "AREA_DATABASE_URL"
-)
+migration_url = os.environ.get("AREA_MIGRATION_DATABASE_URL") or os.environ.get("AREA_DATABASE_URL")
 if not migration_url:
     raise RuntimeError("Set AREA_MIGRATION_DATABASE_URL or AREA_DATABASE_URL")
 config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))
@@ -76,9 +73,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

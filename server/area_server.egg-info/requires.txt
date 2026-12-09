@@ -1,0 +1,9 @@
+fastapi[standard]
+pydantic-settings
+
+[dev]
+pytest
+pytest-cov
+httpx
+schemathesis
+ruff

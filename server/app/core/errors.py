@@ -64,16 +64,16 @@ async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResp
     ]
     return _response(
         422,
-        ErrorResponse(code="validation_error", message="Request validation failed.", details=details),
+        ErrorResponse(
+            code="validation_error", message="Request validation failed.", details=details
+        ),
     )
 
 
 async def _unhandled_error(_: Request, exc: Exception) -> JSONResponse:
     # Full details go to the server log only, never to the client.
     logger.exception("Unhandled error", exc_info=exc)
-    return _response(
-        500, ErrorResponse(code="internal_error", message="Unexpected server error.")
-    )
+    return _response(500, ErrorResponse(code="internal_error", message="Unexpected server error."))
 
 
 def register_error_handlers(app: FastAPI) -> None:

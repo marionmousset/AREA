@@ -1,0 +1,156 @@
+name: Server CI
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - ".github/workflows/server-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/server-ci.yml"
+
+concurrency:
+  group: server-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write      # to post the coverage comment
+    defaults:
+      run:
+        working-directory: server
+    # Throwaway database for the tests that need a real PostgreSQL (models use JSONB).
+    # Its port is published on the CI runner only; it is not the product's database.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: area_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d area_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Values for CI only, not secrets. `app = create_app()` reads the settings at import time.
+      AREA_ENVIRONMENT: test
+      AREA_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
+      AREA_TEST_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
+      AREA_SECRET_KEY: ci-only-not-a-secret
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/pyproject.toml
+
+      - name: Install
+        run: pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Tests with coverage (gate at 70 %)
+        run: >
+          pytest
+          --cov=app
+          --cov-branch
+          --cov-report=term-missing
+          --cov-report=html
+          --cov-fail-under=70
+
+      - name: Coverage report in the job summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## Server coverage (gate: 70 %)"
+            echo
+            coverage report --format=markdown
+          } | tee coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-coverage-html
+          path: server/htmlcov
+          retention-days: 14
+
+      - name: Comment coverage on the pull request
+        # Forks get a read-only token and cannot comment.
+        if: >
+          ${{ !cancelled()
+          && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- server-coverage -->';
+            const body = `${marker}\n${fs.readFileSync('server/coverage.md', 'utf8')}`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+  docker:
+    # Builds the server image exactly as Docker Compose does, then checks that it starts.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build server image
+        run: docker build -t area-server:ci ./server
+
+      - name: Smoke test (the container starts and answers)
+        run: |
+          docker run -d --name area-server-ci -p 8000:8000 \
+            -e AREA_ENVIRONMENT=test \
+            -e AREA_DATABASE_URL=postgresql+psycopg://test:test@localhost:5432/test \
+            -e AREA_SECRET_KEY=ci-only-not-a-secret \
+            area-server:ci
+
+          # Docker accepts connections on the published port before the app listens in the
+          # container, so early attempts are reset (curl exit 56), not refused: just retry.
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8000/api/v1/health; then
+              echo
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' area-server-ci)" != "true" ]; then
+              echo "The container stopped before answering."
+              exit 1
+            fi
+            echo "Waiting for the server (attempt $i/30)..."
+            sleep 2
+          done
+          echo "The server did not answer within 60 s."
+          exit 1
+
+      - name: Container state and logs on failure
+        if: failure()
+        run: |
+          docker ps -a
+          docker logs area-server-ci

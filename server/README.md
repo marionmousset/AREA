@@ -68,6 +68,9 @@ uvicorn app.main:app --reload --reload-dir app
 
 The OpenAPI contract test must fail whenever the implementation and the description disagree.
 
+## Test
+
+Test are started by CI on every pull request using ruff. To avoid easy fixable errors, start ```ruff check .``` from the ```server/``` directory to fix fixable errors start ```ruff check . --fix``` and ```ruff format .```. 
 ## Contributing
 
 Adding a Service, Action, REAction or workflow node: see `HOWTOCONTRIBUTE.md` at the repository root.
