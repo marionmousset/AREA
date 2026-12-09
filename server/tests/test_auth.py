@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
@@ -5,7 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_db
-from app.core.security import verify_password
+from app.core.security import hash_password, verify_password
 from app.main import create_app
 from app.models import Role, User
 
@@ -99,3 +101,108 @@ def test_register_validates_password_and_email(client, api_prefix):
     assert response.status_code == 422
     assert response.json()["code"] == "validation_error"
     assert invalid_username_response.status_code == 422
+
+
+def create_auth_client(db):
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: db
+    return TestClient(app)
+
+
+def create_user(db, username="testuser", email="test@example.com", password="correct-password"):
+    user = User(
+        username=username,
+        email=email,
+        password_hash=hash_password(password),
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def test_web_login_sets_http_only_cookie_and_session_logout(auth_db, api_prefix):
+    create_user(auth_db)
+
+    with create_auth_client(auth_db) as client:
+        login = client.post(
+            f"{api_prefix}/auth/login",
+            json={
+                "identifier": "TESTUSER",
+                "password": "correct-password",
+                "client": "web",
+            },
+        )
+
+        assert login.status_code == 200
+        assert "access_token" not in login.json()
+        cookie = login.cookies.get("area_session")
+        assert cookie
+        set_cookie = login.headers["set-cookie"].lower()
+        assert "httponly" in set_cookie
+        assert "samesite=lax" in set_cookie
+        assert client.get(f"{api_prefix}/auth/me").json()["username"] == "testuser"
+
+        logout = client.post(f"{api_prefix}/auth/logout")
+        assert logout.status_code == 204
+        assert client.get(f"{api_prefix}/auth/me").status_code == 401
+
+
+def test_mobile_login_returns_bearer_token(auth_db, api_prefix):
+    create_user(auth_db)
+
+    with create_auth_client(auth_db) as client:
+        login = client.post(
+            f"{api_prefix}/auth/login",
+            json={
+                "identifier": "test@example.com",
+                "password": "correct-password",
+                "client": "mobile",
+            },
+        )
+
+        assert login.status_code == 200
+        body = login.json()
+        assert body["token_type"] == "bearer"
+        assert body["expires_in"] > 0
+        assert "area_session" not in login.cookies
+
+        session = client.get(
+            f"{api_prefix}/auth/me",
+            headers={"Authorization": f"Bearer {body['access_token']}"},
+        )
+        assert session.status_code == 200
+        assert session.json()["email"] == "test@example.com"
+
+
+def test_login_rejects_bad_password_and_disabled_user(auth_db, api_prefix):
+    user = create_user(auth_db)
+    with create_auth_client(auth_db) as client:
+        bad_password = client.post(
+            f"{api_prefix}/auth/login",
+            json={
+                "identifier": "testuser",
+                "password": "wrong-password",
+                "client": "mobile",
+            },
+        )
+        user.disabled_at = datetime.now(UTC)
+        auth_db.commit()
+        disabled_user = client.post(
+            f"{api_prefix}/auth/login",
+            json={
+                "identifier": "testuser",
+                "password": "correct-password",
+                "client": "mobile",
+            },
+        )
+
+    assert bad_password.status_code == 401
+    assert bad_password.json()["code"] == "invalid_credentials"
+    assert disabled_user.status_code == 401
+
+
+def test_session_requires_valid_credentials(client, api_prefix):
+    response = client.get(f"{api_prefix}/auth/me")
+
+    assert response.status_code == 401

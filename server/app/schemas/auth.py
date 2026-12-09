@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -29,3 +30,21 @@ class RegisteredUser(BaseModel):
     email: str
     role: Role
     created_at: datetime
+
+
+class LoginRequest(BaseModel):
+    identifier: str = Field(min_length=1, max_length=320)
+    password: str = Field(min_length=1, max_length=128)
+    client: Literal["web", "mobile"]
+
+    @field_validator("identifier", mode="before")
+    @classmethod
+    def normalize_identifier(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class LoginResponse(BaseModel):
+    user: RegisteredUser
+    access_token: str | None = None
+    token_type: Literal["bearer"] | None = None
+    expires_in: int | None = None
