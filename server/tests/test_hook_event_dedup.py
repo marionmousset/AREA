@@ -15,6 +15,7 @@ def make_workflow(db):
     db.flush()
     return wf
 
+
 def test_same_event_twice_is_rejected(db):
     """Un même event externe reçu deux fois pour un workflow n'est enregistré qu'une fois :
     le hook ne déclenche pas l'action en double."""
@@ -25,6 +26,7 @@ def test_same_event_twice_is_rejected(db):
     db.add(HookEvent(workflow_id=wf.id, external_event_id="gmail-123"))
     with pytest.raises(IntegrityError):
         db.flush()
+
 
 def test_same_event_on_two_workflows_is_allowed(db):
     """La contrainte porte sur le couple (workflow_id, external_event_id) :
