@@ -62,7 +62,7 @@ uvicorn app.main:app --reload --reload-dir app
 | `AREA_SECRET_KEY` | yes | Token signing key. No default on purpose: the app refuses to start without it |
 | `AREA_ENVIRONMENT` | no | `dev` (default), `test` or `prod` |
 | `AREA_CORS_ORIGINS` | no | Allowed web origins (JSON list) |
-| `AREA_GITHUB__CLIENT_ID` / `__CLIENT_SECRET` | no | OAuth2 credentials per provider |
+| `AREA_GOOGLE__CLIENT_ID` / `__CLIENT_SECRET` | no | Google OAuth2 credentials (Gmail, OIDC). One `AREA_<PROVIDER>__*` pair per provider declared in `Settings` |
 
 
 

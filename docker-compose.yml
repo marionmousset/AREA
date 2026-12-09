@@ -31,6 +31,9 @@ services:
       AREA_ENVIRONMENT: ${AREA_ENVIRONMENT:-dev}
       AREA_SECRET_KEY: ${AREA_SECRET_KEY:?set AREA_SECRET_KEY in .env}
       AREA_CORS_ORIGINS: ${AREA_CORS_ORIGINS:-[]}
+      # OAuth2 credentials (Settings.google in app/core/config.py). Empty = provider disabled.
+      AREA_GOOGLE__CLIENT_ID: ${AREA_GOOGLE__CLIENT_ID:-}
+      AREA_GOOGLE__CLIENT_SECRET: ${AREA_GOOGLE__CLIENT_SECRET:-}
     ports:
       - "${SERVER_PORT:-8080}:8000"
     depends_on:
@@ -43,5 +46,13 @@ services:
       retries: 5
       start_period: 10s
 
+  mobile:
+    build: ./mobile
+    # Builds the APK, copies it into the apk volume
+    restart: "no"
+    volumes:
+      - apk:/output
+
 volumes:
   db-data:
+  apk:
