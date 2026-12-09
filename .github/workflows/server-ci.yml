@@ -114,3 +114,27 @@ jobs:
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
+
+  docker:
+    # Builds the server image exactly as Docker Compose does, then checks that it starts.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build server image
+        run: docker build -t area-server:ci ./server
+
+      - name: Smoke test (the container starts and answers)
+        run: |
+          docker run -d --name area-server-ci -p 8000:8000 \
+            -e AREA_ENVIRONMENT=test \
+            -e AREA_DATABASE_URL=postgresql+psycopg://test:test@localhost:5432/test \
+            -e AREA_SECRET_KEY=ci-only-not-a-secret \
+            area-server:ci
+          curl --fail --silent --show-error \
+            --retry 15 --retry-delay 2 --retry-connrefused \
+            http://localhost:8000/api/v1/health
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs area-server-ci
