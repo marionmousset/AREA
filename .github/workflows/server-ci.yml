@@ -114,3 +114,43 @@ jobs:
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
+
+  docker:
+    # Builds the server image exactly as Docker Compose does, then checks that it starts.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build server image
+        run: docker build -t area-server:ci ./server
+
+      - name: Smoke test (the container starts and answers)
+        run: |
+          docker run -d --name area-server-ci -p 8000:8000 \
+            -e AREA_ENVIRONMENT=test \
+            -e AREA_DATABASE_URL=postgresql+psycopg://test:test@localhost:5432/test \
+            -e AREA_SECRET_KEY=ci-only-not-a-secret \
+            area-server:ci
+
+          # Docker accepts connections on the published port before the app listens in the
+          # container, so early attempts are reset (curl exit 56), not refused: just retry.
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8000/api/v1/health; then
+              echo
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' area-server-ci)" != "true" ]; then
+              echo "The container stopped before answering."
+              exit 1
+            fi
+            echo "Waiting for the server (attempt $i/30)..."
+            sleep 2
+          done
+          echo "The server did not answer within 60 s."
+          exit 1
+
+      - name: Container state and logs on failure
+        if: failure()
+        run: |
+          docker ps -a
+          docker logs area-server-ci
