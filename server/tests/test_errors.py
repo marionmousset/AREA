@@ -1,83 +1,68 @@
-import logging
-from http import HTTPStatus
+from fastapi import APIRouter
+from fastapi.testclient import TestClient
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
+from app.core.errors import AppError
+from app.schemas.errors import error_responses
 
-from app.schemas.errors import ErrorDetail, ErrorResponse
-
-logger = logging.getLogger(__name__)
+extra = APIRouter()
 
 
-class AppError(Exception):
-    """Raise this from routes and services. It is rendered as an ErrorResponse."""
-
-    def __init__(
-        self,
-        status_code: int,
-        code: str,
-        message: str,
-        *,
-        headers: dict[str, str] | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.status_code = status_code
-        self.code = code
-        self.message = message
-        self.headers = headers
+@extra.get("/_t/not-found", responses=error_responses(404))
+async def not_found():
+    raise AppError(404, "workflow_not_found", "Workflow 42 does not exist.")
 
 
-def _response(
-    status_code: int, body: ErrorResponse, headers: dict[str, str] | None = None
-) -> JSONResponse:
-    return JSONResponse(
-        status_code=status_code,
-        content=body.model_dump(exclude_none=True),
-        headers=headers,
-    )
+@extra.get("/_t/validate")
+async def validate(n: int):
+    return {"n": n}
 
 
-async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-    return _response(
-        exc.status_code, ErrorResponse(code=exc.code, message=exc.message), exc.headers
-    )
+@extra.get("/_t/boom")
+async def boom():
+    raise RuntimeError("database password is hunter2")
 
 
-async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-    # Covers FastAPI's own errors too: unknown route (404), wrong method (405)...
-    phrase = HTTPStatus(exc.status_code).phrase
-    message = exc.detail if isinstance(exc.detail, str) else phrase
-    code = phrase.lower().replace(" ", "_")
-    return _response(
-        exc.status_code, ErrorResponse(code=code, message=message), dict(exc.headers or {})
-    )
+def test_every_operation_documents_the_common_error_model(client):
+    spec = client.get("/openapi.json").json()
+    for path, methods in spec["paths"].items():
+        for method, operation in methods.items():
+            for status in ("422", "500"):
+                schema = operation["responses"][status]["content"]["application/json"]["schema"]
+                assert schema["$ref"].endswith("/ErrorResponse"), f"{method} {path} {status}"
 
 
-async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
-    # Only the location and the message: the submitted value is never echoed back
-    # (it could be a password or a token).
-    details = [
-        ErrorDetail(field=".".join(str(p) for p in err["loc"]), message=err["msg"])
-        for err in exc.errors()
-    ]
-    return _response(
-        422,
-        ErrorResponse(code="validation_error", message="Request validation failed.", details=details),
-    )
+def test_app_error_uses_the_common_shape(client):
+    client.app.include_router(extra)
+    r = client.get("/_t/not-found")
+    assert r.status_code == 404
+    assert r.json() == {"code": "workflow_not_found", "message": "Workflow 42 does not exist."}
 
 
-async def _unhandled_error(_: Request, exc: Exception) -> JSONResponse:
-    # Full details go to the server log only, never to the client.
-    logger.exception("Unhandled error", exc_info=exc)
-    return _response(
-        500, ErrorResponse(code="internal_error", message="Unexpected server error.")
-    )
+def test_validation_error_has_details_and_does_not_echo_input(client):
+    client.app.include_router(extra)
+    r = client.get("/_t/validate", params={"n": "secret-value"})
+    body = r.json()
+    assert r.status_code == 422
+    assert body["code"] == "validation_error"
+    assert body["details"][0]["field"] == "query.n"
+    assert "secret-value" not in r.text
 
 
-def register_error_handlers(app: FastAPI) -> None:
-    app.add_exception_handler(AppError, _app_error)
-    app.add_exception_handler(StarletteHTTPException, _http_error)
-    app.add_exception_handler(RequestValidationError, _validation_error)
-    app.add_exception_handler(Exception, _unhandled_error)
+def test_unknown_route_uses_the_common_shape(client):
+    r = client.get("/does-not-exist")
+    assert r.status_code == 404
+    assert set(r.json()) == {"code", "message"}
+
+
+def test_unhandled_exception_is_hidden_from_the_client(client):
+    client.app.include_router(extra)
+    safe = TestClient(client.app, raise_server_exceptions=False)
+    r = safe.get("/_t/boom")
+    assert r.status_code == 500
+    assert r.json() == {"code": "internal_error", "message": "Unexpected server error."}
+    assert "hunter2" not in r.text
+
+
+def test_health_and_catalog(client):
+    assert client.get("/api/v1/health").json() == {"status": "ok"}
+    assert client.get("/api/v1/catalog").json() == []

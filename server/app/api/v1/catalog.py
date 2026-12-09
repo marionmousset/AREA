@@ -1,19 +1,20 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
-from app.core.errors import AppError
+
 from app.schemas.errors import error_responses
 
-router = APIRouter(prefix="/catalog", tags=["catalog"], responses=error_responses(401, 403))
-
-@router.get("/{catalog_id}", responses=error_responses(404))
-async def get_catalog(catalog_id: int): raise AppError(404, "catalog_not_found", f"catalog {catalog_id} does not exist.")
+router = APIRouter(
+    prefix="/catalog",
+    tags=["catalog"],
+    responses=error_responses(401, 403),
+)
 
 
 class ActionDescriptor(BaseModel):
     id: str
     description: str
-    params: dict          # JSON Schema des paramètres
-    outputs: list[str]    # clés publiables : {{ trigger.subject }}
+    params: dict  # JSON Schema of the parameters
+    outputs: list[str]  # publishable keys: {{ trigger.subject }}
 
 
 class ServiceDescriptor(BaseModel):
@@ -26,6 +27,6 @@ class ServiceDescriptor(BaseModel):
 
 @router.get("", response_model=list[ServiceDescriptor])
 async def get_catalog() -> list[ServiceDescriptor]:
-    # Plus tard : construit depuis le registre des connecteurs (app/connectors),
-    # jamais écrit en dur ici, sinon les clients et le serveur divergent.
+    # Later: built from the connector registry (app/connectors), never hard-coded here,
+    # otherwise clients and server diverge.
     return []
