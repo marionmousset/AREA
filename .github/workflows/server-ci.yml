@@ -131,10 +131,26 @@ jobs:
             -e AREA_DATABASE_URL=postgresql+psycopg://test:test@localhost:5432/test \
             -e AREA_SECRET_KEY=ci-only-not-a-secret \
             area-server:ci
-          curl --fail --silent --show-error \
-            --retry 15 --retry-delay 2 --retry-connrefused \
-            http://localhost:8000/api/v1/health
 
-      - name: Container logs on failure
+          # Docker accepts connections on the published port before the app listens in the
+          # container, so early attempts are reset (curl exit 56), not refused: just retry.
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8000/api/v1/health; then
+              echo
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' area-server-ci)" != "true" ]; then
+              echo "The container stopped before answering."
+              exit 1
+            fi
+            echo "Waiting for the server (attempt $i/30)..."
+            sleep 2
+          done
+          echo "The server did not answer within 60 s."
+          exit 1
+
+      - name: Container state and logs on failure
         if: failure()
-        run: docker logs area-server-ci
+        run: |
+          docker ps -a
+          docker logs area-server-ci
