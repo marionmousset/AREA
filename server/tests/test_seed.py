@@ -17,6 +17,7 @@ def test_seed_admin_creates_admin_with_hashed_password(db):
     seed_admin(db, "seed-test@area.dev", "s3cret")
     admin = db.scalar(select(User).where(User.email == "seed-test@area.dev"))
     assert admin.role == Role.ADMIN
+    assert admin.email_verified_at is not None
     assert admin.password_hash != "s3cret"
     assert verify_password("s3cret", admin.password_hash)
 

@@ -32,6 +32,23 @@ class RegisteredUser(BaseModel):
     created_at: datetime
 
 
+class RegistrationResponse(BaseModel):
+    message: str
+
+
+class ConfirmationResendRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class ConfirmationResendResponse(BaseModel):
+    message: str
+
+
 class LoginRequest(BaseModel):
     identifier: str = Field(min_length=1, max_length=320)
     password: str = Field(min_length=1, max_length=128)
