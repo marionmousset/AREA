@@ -64,7 +64,9 @@ async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResp
     ]
     return _response(
         422,
-        ErrorResponse(code="validation_error", message="Request validation failed.", details=details),
+        ErrorResponse(
+            code="validation_error", message="Request validation failed.", details=details
+        ),
     )
 
 
