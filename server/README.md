@@ -23,6 +23,7 @@ server/
 ├── app/
 │   ├── main.py           # create_app() + lifespan
 │   ├── core/config.py    # Settings (pydantic-settings)
+│   ├── core/log.py       # logging setup + secret redaction
 │   ├── api/              # HTTP only: routing, validation, status codes
 │   │   ├── deps.py
 │   │   └── v1/           # versioned routers: health, auth, catalog, workflows
@@ -67,6 +68,10 @@ uvicorn app.main:app --reload --reload-dir app
 
 
 The OpenAPI contract test must fail whenever the implementation and the description disagree.
+
+## Logging
+
+`configure_logging()` (called in `create_app()`) sends every log line, uvicorn's included, through a formatter that redacts secrets: known values from the settings, credentials in URLs, `Bearer` tokens and `key=value` pairs with sensitive keys (`password`, `token`, `secret`, `api_key`, `authorization`). Use the standard `logging.getLogger(__name__)`: nothing else to do. A new secret setting must be added to the list in `configure_logging()`.
 
 ## Test
 
