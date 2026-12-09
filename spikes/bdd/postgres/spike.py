@@ -1,7 +1,7 @@
-from sqlalchemy import create_engine, text, ForeignKey, String, JSON, UniqueConstraint, select, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import ForeignKey, String, UniqueConstraint, create_engine, select, text
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
 engine = create_engine("postgresql+psycopg://postgres:spike@localhost:5432/postgres")
 
