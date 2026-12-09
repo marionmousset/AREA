@@ -10,6 +10,7 @@ server/app/core/__pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+.coverage
 
 .env
 .env.*
