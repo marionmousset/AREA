@@ -1,13 +1,22 @@
+from unittest.mock import MagicMock
+
+from app.api.v1 import health
+
 # ---------------------------------------------------------------------------
 # Health
 # ---------------------------------------------------------------------------
 
 
-def test_health(client, api_prefix):
+def test_health(client, api_prefix, monkeypatch):
+    monkeypatch.setattr(health, "engine", MagicMock())
+    monkeypatch.setattr(health, "get_settings", lambda: MagicMock(smtp_host=None))
     response = client.get(f"{api_prefix}/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {
+        "status": "ok",
+        "dependencies": {"database": "ok", "smtp": "not_configured"},
+    }
 
 
 # ---------------------------------------------------------------------------

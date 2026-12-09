@@ -1,6 +1,9 @@
+from unittest.mock import MagicMock
+
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
+from app.api.v1 import health
 from app.core.errors import AppError
 from app.schemas.errors import error_responses
 
@@ -63,6 +66,13 @@ def test_unhandled_exception_is_hidden_from_the_client(client):
     assert "hunter2" not in r.text
 
 
-def test_health_and_catalog(client):
-    assert client.get("/api/v1/health").json() == {"status": "ok"}
+def test_health_and_catalog(client, monkeypatch):
+    monkeypatch.setattr(health, "engine", MagicMock())
+    monkeypatch.setattr(health, "get_settings", lambda: MagicMock(smtp_host=None))
+    response = client.get("/api/v1/health")
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ok",
+        "dependencies": {"database": "ok", "smtp": "not_configured"},
+    }
     assert client.get("/api/v1/catalog").json() == []
