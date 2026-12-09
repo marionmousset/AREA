@@ -2,6 +2,7 @@
 # Health
 # ---------------------------------------------------------------------------
 
+
 def test_health(client, api_prefix):
     response = client.get(f"{api_prefix}/health")
 
@@ -20,6 +21,7 @@ def test_health_not_found(client, api_prefix):
 # Authentication
 # ---------------------------------------------------------------------------
 
+
 def test_auth_not_found(client, api_prefix):
     response = client.get(f"{api_prefix}/auth/123")
 
@@ -30,6 +32,7 @@ def test_auth_not_found(client, api_prefix):
 # ---------------------------------------------------------------------------
 # Catalog
 # ---------------------------------------------------------------------------
+
 
 def test_get_catalog(client, api_prefix):
     response = client.get(f"{api_prefix}/catalog")
@@ -49,6 +52,7 @@ def test_catalog_entry_not_found(client, api_prefix):
 # Workflows
 # ---------------------------------------------------------------------------
 
+
 def test_workflow_not_found(client, api_prefix):
     response = client.get(f"{api_prefix}/workflows/123")
 
@@ -59,6 +63,7 @@ def test_workflow_not_found(client, api_prefix):
 # ---------------------------------------------------------------------------
 # Routing and validation
 # ---------------------------------------------------------------------------
+
 
 def test_unknown_route(client, api_prefix):
     response = client.get(f"{api_prefix}/unknown")

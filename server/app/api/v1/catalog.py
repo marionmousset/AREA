@@ -13,8 +13,8 @@ router = APIRouter(
 class ActionDescriptor(BaseModel):
     id: str
     description: str
-    params: dict          # JSON Schema of the parameters
-    outputs: list[str]    # publishable keys: {{ trigger.subject }}
+    params: dict  # JSON Schema of the parameters
+    outputs: list[str]  # publishable keys: {{ trigger.subject }}
 
 
 class ServiceDescriptor(BaseModel):

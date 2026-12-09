@@ -19,9 +19,7 @@ class ErrorResponse(BaseModel):
 
     model_config = ConfigDict(
         json_schema_extra={
-            "examples": [
-                {"code": "workflow_not_found", "message": "Workflow 42 does not exist."}
-            ]
+            "examples": [{"code": "workflow_not_found", "message": "Workflow 42 does not exist."}]
         }
     )
 
