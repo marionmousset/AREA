@@ -1,0 +1,24 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "language": "Language"
+  },
+  "errors": {
+    "generic": "Something went wrong: {{message}}"
+  },
+  "nav": {
+    "login": "Login",
+    "services": "Services",
+    "workflows": "Workflows",
+    "history": "History"
+  },
+  "pages": {
+    "login": "Login",
+    "register": "Register",
+    "services": "Services",
+    "workflows": "Workflows",
+    "history": "History",
+    "builder": "Builder: workflow {{id}}",
+    "notFound": "Page not found"
+  }
+}

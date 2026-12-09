@@ -1,6 +1,8 @@
 import { useParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
 
 export default function WorkflowBuilderPage() {
   const { id } = useParams()
-  return <h1>Builder: workflow {id}</h1>
+  const { t } = useTranslation()
+  return <h1>{t('pages.builder', { id })}</h1>
 }

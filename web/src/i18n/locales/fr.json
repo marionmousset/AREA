@@ -1,0 +1,24 @@
+{
+  "common": {
+    "loading": "Chargement…",
+    "language": "Langue"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue : {{message}}"
+  },
+  "nav": {
+    "login": "Connexion",
+    "services": "Services",
+    "workflows": "Workflows",
+    "history": "Historique"
+  },
+  "pages": {
+    "login": "Connexion",
+    "register": "Inscription",
+    "services": "Services",
+    "workflows": "Workflows",
+    "history": "Historique",
+    "builder": "Éditeur : workflow {{id}}",
+    "notFound": "Page introuvable"
+  }
+}
