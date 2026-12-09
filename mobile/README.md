@@ -8,14 +8,13 @@ A real native client with its own codebase, native accessibility (TalkBack), and
 
 ## Stack
 
-| Concern | Choice |
-|---|---|
-| Framework | Expo (React Native), TypeScript |
-| OAuth / OIDC | `expo-auth-session` (PKCE, redirect back to the app) |
-| Token storage | `expo-secure-store` (Android Keystore) |
-| API client | Typed client generated from the server's OpenAPI description |
-| Target | Android (iOS is a bonus) |
-
+| Concern       | Choice                                                       |
+| ------------- | ------------------------------------------------------------ |
+| Framework     | Expo (React Native), TypeScript                              |
+| OAuth / OIDC  | `expo-auth-session` (PKCE, redirect back to the app)         |
+| Token storage | `expo-secure-store` (Android Keystore)                       |
+| API client    | Typed client generated from the server's OpenAPI description |
+| Target        | Android (iOS is a bonus)                                     |
 
 ## Server address
 
@@ -24,7 +23,6 @@ The application server address is **editable in the app** and stored on the devi
 ## Reproducible APK
 
 EAS Build compiles in Expo's cloud, which does not meet the Docker Compose requirement. The APK is built locally in a Docker image that contains the Android SDK.
-
 
 ## Scope and requirements
 

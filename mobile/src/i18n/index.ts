@@ -13,7 +13,7 @@ i18n.use(initReactI18next).init({
   lng: deviceLanguage,
   fallbackLng: 'en',
   interpolation: {
-    escapeValue: false,  // Required for React / React Native
+    escapeValue: false, // Required for React / React Native
   },
 });
 
