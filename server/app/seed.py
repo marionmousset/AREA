@@ -12,9 +12,7 @@ SERVICE_IDS = ["gmail", "outlook", "weather", "league_of_legends", "github"]
 
 
 class SeedSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_prefix="AREA_", env_file=".env", extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_prefix="AREA_", env_file=".env", extra="ignore")
 
     admin_email: str
     admin_password: SecretStr
