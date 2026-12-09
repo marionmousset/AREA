@@ -35,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=[str(o).rstrip("/") for o in settings.cors_origins],
         allow_methods=["*"],
         allow_headers=["*"],
+        allow_credentials=True,
     )
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
