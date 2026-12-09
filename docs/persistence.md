@@ -20,6 +20,7 @@ erDiagram
         string password_hash "nullable, argon2"
         string role "user | admin"
         timestamptz email_verified_at
+        timestamptz confirmation_email_sent_at
         timestamptz disabled_at
         timestamptz created_at
     }

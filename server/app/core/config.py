@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     # --- Sécurité ---
     secret_key: SecretStr  # signature JWT : obligatoire, pas de défaut
     access_token_expire_minutes: int = 30
+    public_api_url: AnyHttpUrl = "http://localhost:8000"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr = SecretStr("")
+    smtp_starttls: bool = True
+    email_from: str = "noreply@area.dev"
     google: OAuthProvider = OAuthProvider()
 
 

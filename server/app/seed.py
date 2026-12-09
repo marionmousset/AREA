@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import select
@@ -27,7 +29,14 @@ def seed_admin(db: Session, email: str, password: str) -> None:
     if db.scalar(select(User).where(User.email == email)):
         print(f"Admin [{email}] already exists, so skipped")
         return
-    db.add(User(email=email, password_hash=hash_password(password), role=Role.ADMIN))
+    db.add(
+        User(
+            email=email,
+            password_hash=hash_password(password),
+            role=Role.ADMIN,
+            email_verified_at=datetime.now(UTC),
+        )
+    )
     print(f"Admin [{email}] created")
 
 

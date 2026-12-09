@@ -31,6 +31,13 @@ services:
       AREA_ENVIRONMENT: ${AREA_ENVIRONMENT:-dev}
       AREA_SECRET_KEY: ${AREA_SECRET_KEY:?set AREA_SECRET_KEY in .env}
       AREA_CORS_ORIGINS: ${AREA_CORS_ORIGINS:-[]}
+      AREA_PUBLIC_API_URL: ${AREA_PUBLIC_API_URL:-http://localhost:8080}
+      AREA_SMTP_HOST: ${AREA_SMTP_HOST:-}
+      AREA_SMTP_PORT: ${AREA_SMTP_PORT:-587}
+      AREA_SMTP_USERNAME: ${AREA_SMTP_USERNAME:-}
+      AREA_SMTP_PASSWORD: ${AREA_SMTP_PASSWORD:-}
+      AREA_SMTP_STARTTLS: ${AREA_SMTP_STARTTLS:-true}
+      AREA_EMAIL_FROM: ${AREA_EMAIL_FROM:-noreply@area.dev}
       # OAuth2 credentials (Settings.google in app/core/config.py). Empty = provider disabled.
       AREA_GOOGLE__CLIENT_ID: ${AREA_GOOGLE__CLIENT_ID:-}
       AREA_GOOGLE__CLIENT_SECRET: ${AREA_GOOGLE__CLIENT_SECRET:-}
@@ -46,13 +53,13 @@ services:
       retries: 5
       start_period: 10s
 
-  mobile:
-    build: ./mobile
-    # Builds the APK, copies it into the apk volume
-    restart: "no"
-    volumes:
-      - apk:/output
+ # mobile:
+ #   build: ./mobile
+ #    Builds the APK, copies it into the apk volume
+ #   restart: "no"
+ #   volumes:
+ #     - apk:/output
 
 volumes:
   db-data:
-  apk:
+ # apk:
