@@ -126,9 +126,34 @@ jobs:
 
       - name: Smoke test (the container starts and answers)
         run: |
+          docker network create area-ci
+          docker run -d --name area-postgres-ci --network area-ci \
+            -e POSTGRES_USER=test \
+            -e POSTGRES_PASSWORD=test \
+            -e POSTGRES_DB=test \
+            --health-cmd "pg_isready -U test -d test" \
+            --health-interval 2s \
+            --health-timeout 3s \
+            --health-retries 15 \
+            postgres:17-alpine
+
+          for i in $(seq 1 30); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' area-postgres-ci)" = "healthy" ]; then
+              break
+            fi
+            echo "Waiting for PostgreSQL (attempt $i/30)..."
+            sleep 2
+          done
+          if [ "$(docker inspect -f '{{.State.Health.Status}}' area-postgres-ci)" != "healthy" ]; then
+            echo "PostgreSQL did not become healthy."
+            docker logs area-postgres-ci
+            exit 1
+          fi
+
           docker run -d --name area-server-ci -p 8000:8000 \
+            --network area-ci \
             -e AREA_ENVIRONMENT=test \
-            -e AREA_DATABASE_URL=postgresql+psycopg://test:test@localhost:5432/test \
+            -e AREA_DATABASE_URL=postgresql+psycopg://test:test@area-postgres-ci:5432/test \
             -e AREA_SECRET_KEY=ci-only-not-a-secret \
             area-server:ci
 
@@ -153,4 +178,8 @@ jobs:
         if: failure()
         run: |
           docker ps -a
-          docker logs area-server-ci
+          for container in area-server-ci area-postgres-ci; do
+            if docker container inspect "$container" >/dev/null 2>&1; then
+              docker logs "$container"
+            fi
+          done
