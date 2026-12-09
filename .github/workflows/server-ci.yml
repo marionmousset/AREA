@@ -27,10 +27,27 @@ jobs:
     defaults:
       run:
         working-directory: server
+    # Throwaway database for the tests that need a real PostgreSQL (models use JSONB).
+    # Its port is published on the CI runner only; it is not the product's database.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: area_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d area_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
-      # Dummy values: `app = create_app()` reads the settings at import time.
+      # Values for CI only, not secrets. `app = create_app()` reads the settings at import time.
       AREA_ENVIRONMENT: test
-      AREA_DATABASE_URL: postgresql://test:test@localhost:5432/test
+      AREA_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
+      AREA_TEST_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
       AREA_SECRET_KEY: ci-only-not-a-secret
 
     steps:
