@@ -15,6 +15,7 @@ erDiagram
 
     users {
         uuid id PK
+        string username UK "nullable for existing accounts"
         string email UK
         string password_hash "nullable, argon2"
         string role "user | admin"
