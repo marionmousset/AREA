@@ -20,5 +20,14 @@
     "history": "Historique",
     "builder": "Éditeur : workflow {{id}}",
     "notFound": "Page introuvable"
-  }
+  },
+  "workflows": {
+    "delete": {
+      "trigger": "Supprimer le workflow",
+      "title": "Supprimer ce workflow ?",
+      "description": "Cette action est irréversible. Le workflow cessera de s'exécuter.",
+      "confirm": "Supprimer",
+      "cancel": "Annuler"
+    }
+    }
 }

@@ -1,0 +1,30 @@
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialog-content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90vw, 28rem);
+  padding: 1.5rem;
+  background: #fff;
+  color: #1a1a1a;
+  border-radius: 0.75rem;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+}
+
+/* never remove the focus ring: keyboard users need it (WCAG 2.4.7) */
+.dialog-content button:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}

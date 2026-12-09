@@ -20,5 +20,14 @@
     "history": "History",
     "builder": "Builder: workflow {{id}}",
     "notFound": "Page not found"
+  },
+  "workflows": {
+  "delete": {
+    "trigger": "Delete workflow",
+    "title": "Delete this workflow?",
+    "description": "This action cannot be undone. The workflow will stop running.",
+    "confirm": "Delete",
+    "cancel": "Cancel"
   }
+}
 }
