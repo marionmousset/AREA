@@ -7,7 +7,7 @@
 ## How to test
 <!-- Commands or steps a reviewer runs to check it works. -->
 
-Closes #
+Closes EpitechPGE3-2026/G-YEP-500-REN-5-1-area-1#
 
 ## Checklist
 - [ ] Branch named `<scope>/<short-description>` (see HOWTOCONTRIBUTE.md)
