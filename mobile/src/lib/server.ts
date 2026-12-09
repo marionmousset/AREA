@@ -19,7 +19,7 @@ export async function isUrlReachable(url: string): Promise<boolean> {
   try {
     const response = await fetch(`${base}/about.json`, { signal: controller.signal });
     return response.ok;
-  } catch (error) {
+  } catch {
     return false;
   } finally {
     clearTimeout(timer);

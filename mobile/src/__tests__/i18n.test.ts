@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import { en } from '../i18n/locales/en';
 import { fr } from '../i18n/locales/fr';
 
