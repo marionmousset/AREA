@@ -17,4 +17,3 @@ class HookEvent(Base):
     # par ex l'id du mail avec Gmail
     external_event_id: Mapped[str] = mapped_column(String(255))
     seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-

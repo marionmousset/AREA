@@ -1,3 +1,6 @@
-export default function ServicesPage() {
-  return <h1>login</h1>
+import { useTranslation } from 'react-i18next'
+
+export default function LoginPage() {
+  const { t } = useTranslation()
+  return <h1>{t('pages.login')}</h1>
 }

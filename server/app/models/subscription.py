@@ -12,7 +12,9 @@ class Subscription(Base):
     __table_args__ = (UniqueConstraint("user_id", "service_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     service_id: Mapped[str] = mapped_column(ForeignKey("services.id"), index=True)
     # none pour les services qui n'ont pas de OAuth2 (ex: météo)
     access_token: Mapped[str | None] = mapped_column(Text)

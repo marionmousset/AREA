@@ -12,6 +12,7 @@ class Role(StrEnum):
     USER = "user"
     ADMIN = "admin"
 
+
 class User(Base):
     __tablename__ = "users"
 
