@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Cookie, Depends, status
+from fastapi import Cookie, Depends, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import InvalidTokenError
 from sqlalchemy import select
@@ -10,6 +10,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.security import decode_access_token
 from app.db.session import get_db
+from app.engine.registry import NodeRegistry
 from app.models import User
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -58,3 +59,10 @@ def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def get_registry(request: Request) -> NodeRegistry:
+    return request.app.state.registry
+
+
+RegistryDep = Annotated[NodeRegistry, Depends(get_registry)]
