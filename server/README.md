@@ -53,6 +53,12 @@ uvicorn app.main:app --reload --reload-dir app
 - OpenAPI description: http://localhost:8000/api/v1/openapi.json
 - Health check: http://localhost:8000/api/v1/health
 
+The health endpoint checks PostgreSQL and, when configured, SMTP connectivity
+without authenticating or sending an email. It responds with HTTP `200` when all
+configured dependencies are available and HTTP `503` otherwise. The JSON body
+includes the overall `status` and a status for each dependency (for example,
+`{"status":"ok","dependencies":{"database":"ok","smtp":"not_configured"}}`).
+
 ## Configuration
 
 
