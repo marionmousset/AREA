@@ -32,6 +32,7 @@ _DESCRIPTIONS = {
     409: "Conflict with the current state of the resource",
     422: "Request validation failed",
     429: "Too many requests",
+    502: "The upstream service returned an invalid response",
     503: "Temporary service unavailable",
     500: "Unexpected server error",
 }
