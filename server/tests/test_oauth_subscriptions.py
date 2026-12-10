@@ -61,7 +61,10 @@ def test_oauth_environment_credentials_preserve_provider_endpoints(monkeypatch):
         "AREA_DATABASE_URL",
         "postgresql+psycopg://test:test@localhost:5432/test",
     )
-    monkeypatch.setenv("AREA_SECRET_KEY", "a-test-signing-key-with-at-least-32-bytes")# gitleaks:allow
+    monkeypatch.setenv(
+        "AREA_SECRET_KEY",
+        "a-test-signing-key-with-at-least-32-bytes",  # gitleaks:allow
+    )
     monkeypatch.setenv("AREA_GOOGLE__CLIENT_ID", "google-client")
     monkeypatch.setenv("AREA_GOOGLE__CLIENT_SECRET", "google-secret")
     monkeypatch.setenv("AREA_MICROSOFT__CLIENT_ID", "microsoft-client")
