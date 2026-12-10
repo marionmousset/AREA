@@ -1,0 +1,17 @@
+{
+  "name": "@area/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "types": "index.ts",
+  "dependencies": {
+    "openapi-fetch": "^0.13.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.0.0"
+  },
+  "scripts": {
+    "generate": "openapi-typescript http://localhost:8080/openapi.json -o schema.d.ts"
+  }
+}
