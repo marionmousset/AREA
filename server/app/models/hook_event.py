@@ -14,6 +14,6 @@ class HookEvent(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     workflow_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workflows.id", ondelete="CASCADE"))
-    # par ex l'id du mail avec Gmail
+    # par ex l'id d'un événement de calendrier
     external_event_id: Mapped[str] = mapped_column(String(255))
     seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

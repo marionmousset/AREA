@@ -39,7 +39,7 @@ so it always matches what the server can actually run.
 | Field | Description |
 |---|---|
 | `schema_version` | Version of this document's format. Clients must check it. |
-| `services[].id` | Service id, same as the `services` table (`gmail`, `github`...). |
+| `services[].id` | Service id, same as the `services` table (`calendar`, `github`...). |
 | `services[].actions` / `reactions` | Nodes of that service. A service with no node is not listed. |
 | `type` | Unique node id, `<service>.<name>`. Stored in workflows: never changes once released. |
 | `description` | Human-readable sentence shown to users. |

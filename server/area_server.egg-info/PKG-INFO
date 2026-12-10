@@ -8,6 +8,9 @@ Requires-Dist: sqlalchemy>=2.0
 Requires-Dist: psycopg[binary]
 Requires-Dist: alembic
 Requires-Dist: pwdlib[argon2]
+Requires-Dist: PyJWT>=2.10
+Requires-Dist: httpx
+Requires-Dist: cryptography
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
 Requires-Dist: pytest-cov; extra == "dev"

@@ -10,7 +10,7 @@ from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models import Role, Service, User
 
-SERVICE_IDS = ["gmail", "outlook", "weather", "league_of_legends", "github"]
+SERVICE_IDS = ["calendar", "gmail", "outlook", "weather", "league_of_legends", "github"]
 
 
 class SeedSettings(BaseSettings):
