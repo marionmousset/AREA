@@ -22,6 +22,7 @@ class FakeTrigger(Node):
     service = "fake"
     description = "Fake action."
     Params = TitleParams
+    outputs = ("title",)
 
     async def execute(self, params, context):
         return {}
@@ -33,6 +34,7 @@ class FakeReaction(Node):
     service = "fake"
     description = "Fake reaction."
     Params = TitleParams
+    outputs = ("url",)
 
     async def execute(self, params, context):
         return {}
@@ -140,3 +142,98 @@ def test_validation_error_is_returned_as_common_error_model():
         "message": "Workflow is invalid.",
         "details": [{"field": "trigger", "message": "Unknown node type"}],
     }
+
+
+def reaction(params=None, id=None):
+    """Construit une réaction JSON, avec un id et des params optionnels."""
+    ref = {"type": "fake.reaction", "params": {"title": "r", **(params or {})}}
+    if id:
+        ref["id"] = id
+    return ref
+
+
+def reference_errors(workflow):
+    """Valide le workflow et renvoie la liste des emplacements en erreur (vide si valide)."""
+    definition = WorkflowDefinition.model_validate(workflow)
+    try:
+        validate_workflow(definition, REGISTRY)
+    except WorkflowValidationError as exc:
+        return [error["field"] for error in exc.errors]
+    return []
+
+
+def test_references_to_previous_nodes_are_accepted():
+    """Le trigger et une réaction précédente (via son id) peuvent être cités."""
+    workflow = {
+        "trigger": TRIGGER,
+        "reactions": [
+            reaction(id="issue"),
+            reaction({"title": "{{ trigger.title }} {{ issue.url }}"}),
+        ],
+    }
+    assert reference_errors(workflow) == []
+
+
+def test_unknown_key_is_rejected():
+    """Une clé que le node ne déclare pas dans ses outputs est refusée."""
+    workflow = {"trigger": TRIGGER, "reactions": [reaction({"title": "{{ trigger.subjet }}"})]}
+    assert reference_errors(workflow) == ["reactions.0.params"]
+
+
+def test_reference_to_a_later_node_is_rejected():
+    """Une réaction ne peut pas citer une réaction qui s'exécute après elle."""
+    workflow = {
+        "trigger": TRIGGER,
+        "reactions": [reaction({"title": "{{ later.url }}"}), reaction(id="later")],
+    }
+    assert reference_errors(workflow) == ["reactions.0.params"]
+
+
+def test_reference_to_the_other_branch_is_rejected():
+    """La branche else ne voit pas ce que publie then : une seule des deux s'exécute."""
+    workflow = {
+        "trigger": TRIGGER,
+        "condition": condition([reaction(id="alert")], [reaction({"title": "{{ alert.url }}"})]),
+    }
+    assert reference_errors(workflow) == ["condition.else.0.params"]
+
+
+def test_trigger_cannot_reference_anything():
+    """Rien ne s'exécute avant le trigger : aucune référence possible dans ses params."""
+    workflow = {
+        "trigger": {"type": "fake.trigger", "params": {"title": "{{ trigger.title }}"}},
+        "reactions": [reaction()],
+    }
+    assert reference_errors(workflow) == ["trigger.params"]
+
+
+def test_malformed_reference_is_rejected():
+    """Un {{ }} qui n'est pas de la forme node.key est refusé, pas ignoré."""
+    workflow = {"trigger": TRIGGER, "reactions": [reaction({"title": "{{ oops }}"})]}
+    assert reference_errors(workflow) == ["reactions.0.params"]
+
+
+def test_condition_operands_are_checked():
+    """left et right de la condition sont vérifiés comme des params."""
+    bad = condition([reaction()], [])
+    bad["right"] = "{{ nope.value }}"
+    assert reference_errors({"trigger": TRIGGER, "condition": bad}) == ["condition.right"]
+
+
+def test_branch_reactions_are_checked_without_common_reactions():
+    """trigger -> condition -> branches : les réactions des branches sont bien vérifiées.
+
+    Non-régression : l'ancienne version ne vérifiait pas les branches et plantait
+    quand il n'y avait aucune réaction commune.
+    """
+    workflow = {"trigger": TRIGGER, "condition": condition([{"type": "fake.nope"}], [])}
+    assert reference_errors(workflow) == ["condition.then.0"]
+
+
+def test_duplicate_or_reserved_ids_are_rejected():
+    """Un id doit être unique et ne peut pas être "trigger"."""
+    for ids in (["a", "a"], ["trigger"]):
+        with pytest.raises(ValidationError):
+            WorkflowDefinition.model_validate(
+                {"trigger": TRIGGER, "reactions": [reaction(id=i) for i in ids]}
+            )

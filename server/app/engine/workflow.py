@@ -54,6 +54,10 @@ class NodeRef(StrictModel):
     par plusieurs workflows, chacun avec ses propres params.
     """
 
+    # nom du node dans le workflow, utilisé dans {{ id.key }} pour citer ses outputs
+    # optionnel : une réaction sans id ne peut simplement pas être citée
+    # format : minuscules, chiffres et _, commence par une lettre (ex : "issue", "mail_2")
+    id: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]*$")
     # identifiant du node dans le registre, ex : "gmail.new_email"
     type: str
     # valeurs choisies par l'utilisateur, validées par le Params du node
@@ -110,4 +114,32 @@ class WorkflowDefinition(StrictModel):
         Si une condition existe, at_least_one_branch garantit déjà qu'elle contient une réaction."""
         if not self.reactions and self.condition is None:
             raise ValueError("a workflow needs at least one reaction")
+        return self
+
+    @model_validator(mode="after")
+    def unique_reaction_ids(self) -> "WorkflowDefinition":
+        """Chaque id doit désigner un seul node, sinon {{ id.key }} serait ambigu.
+        "trigger" est réservé : c'est le nom fixe du trigger.
+        """
+
+        # copie de la liste des réactions communes : list() évite que le += ci-dessous
+        # modifie self.reactions, la vraie liste du workflow
+        reactions = list(self.reactions)
+
+        # s'il y a une condition, ses deux branches contiennent aussi des réactions
+        # qui peuvent avoir un id : on les ajoute pour tout vérifier d'un coup
+        if self.condition:
+            reactions += self.condition.then + self.condition.else_
+        # on récupère les id déclarés, les réactions sans id (None) sont ignorées
+        # car elles ne peuvent pas être citées, donc pas de risque de conflit
+        ids = [ref.id for ref in reactions if ref.id is not None]
+        # "trigger" désigne toujours le trigger : une réaction nommée ainsi
+        # rendrait {{ trigger.key }} ambigu
+        if "trigger" in ids:
+            raise ValueError("The name of trigger is reserved and cannot be used as a reaction.")
+        # set() supprime les doublons : si la taille change, un id apparaît au moins deux fois
+        # ex : ["issue", "mail", "issue"] (3) -> {"issue", "mail"} (2)
+        if len(ids) != len(set(ids)):
+            raise ValueError("The ids of a reaction must be unique in the workflow.")
+        # mode="after" : on doit renvoyer l'objet validé
         return self
