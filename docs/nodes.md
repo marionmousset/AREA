@@ -99,3 +99,22 @@ Example: `gmail.send_email`.
 
 Steps 1–3 only read the class attributes (what the node *is*): nothing is sent.
 Only step 4 calls `execute` (what the node *does*): the email is really sent.
+
+## References at run time
+
+Before calling `execute`, the executor replaces every `{{ node.key }}` in the
+params with the value published during the run (`server/app/engine/resolver.py`).
+
+| Params value | Published value | Node receives |
+|---|---|---|
+| `"{{ trigger.temperature }}"` (reference alone) | `12` | `12`, type kept |
+| `"It is {{ trigger.temperature }}°"` (inside text) | `12` | `"It is 12°"` |
+| `"{{ trigger.body }}"` | `""` | `""`, a real value |
+| `"{{ trigger.body }}"` | key not published, or `None` | **run fails** (`MissingValueError`) |
+
+- Data substitution only: the content of `{{ }}` is never evaluated as code.
+- The stored workflow is never modified: its references are kept for the next run.
+
+**Rule for node authors:** always return every key of `outputs`. When a value is
+empty (e.g. an email without body), return `""`, never `None` or nothing:
+otherwise the next nodes using it make the run fail.
