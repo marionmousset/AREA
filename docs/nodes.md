@@ -41,6 +41,12 @@ not in the registry. It is described by the `Condition` model
 - Branches end the workflow.
 - It may directly follow the trigger (no common reactions).
 - It publishes no outputs: it cannot be referenced with `{{ }}`.
+- `ignore_case` (default `false`): when `true`, `equals`, `not_equals` and `contains` ignore upper/lower case.
+- Comparison rules:
+  - `equals` / `not_equals`: compared as numbers when both sides are numbers
+    (`12` equals `"12.0"`), as text otherwise.
+  - `contains`: `right` searched in `left`, as text.
+  - `greater_than` / `less_than`: both sides must be numbers, otherwise the run fails.
 
 ## Anatomy of a node
 
@@ -118,3 +124,24 @@ params with the value published during the run (`server/app/engine/resolver.py`)
 **Rule for node authors:** always return every key of `outputs`. When a value is
 empty (e.g. an email without body), return `""`, never `None` or nothing:
 otherwise the next nodes using it make the run fail.
+
+## A run
+
+Once the trigger has detected an event, `run_workflow`
+(`server/app/engine/runner.py`) creates a row in `runs` with status `running`,
+then the executor (`server/app/engine/executor.py`):
+
+1. runs the common reactions in order,
+2. evaluates the condition, if any,
+3. runs the reactions of the chosen branch.
+
+| Situation | Run status | `error` |
+|---|---|---|
+| Every node succeeded | `succeeded` | `null` |
+| A node raised, a value is missing, or the condition cannot be evaluated | `failed` | e.g. `MissingValueError: ...` |
+
+- **The first error stops the run**: the next reactions are not run.
+- `node_results` lists every node run, in order: the trigger's outputs, the
+  condition's result, then each reaction's `outputs`, or its `error` if it failed.
+- Services without OAuth receive a dummy token, `<date>-<service>`
+  (e.g. `20261211T220709Z-weather`).
