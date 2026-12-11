@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, ClassVar
 
@@ -8,6 +9,16 @@ from pydantic import BaseModel
 class NodeKind(StrEnum):
     ACTION = "action"
     REACTION = "reaction"
+
+
+# ça fait que c'est non modifiable
+@dataclass(frozen=True)
+class ExecutionContext:
+    """Ce que l'exécuteur fournit à un node quand il l'exécute, en plus de ses params."""
+
+    # token OAuth de l'utilisateur pour le service du node, déjà valide
+    # factice pour un service sans OAuth (ex : météo) et le node l'ignore + ne l'envoie jamais
+    access_token: str
 
 
 class Node(ABC):
@@ -38,5 +49,5 @@ class Node(ABC):
         return cls.Params.model_validate(params)
 
     @abstractmethod
-    async def execute(self, params: BaseModel, context: dict[str, Any]) -> dict[str, Any]:
+    async def execute(self, params: BaseModel, context: ExecutionContext) -> dict[str, Any]:
         """Run the node and return the published values, keyed by `outputs`."""
