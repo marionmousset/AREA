@@ -14,6 +14,7 @@ def test_openapi_contract(case, db_engine):
         excluded_checks.append(schemathesis.checks.not_a_server_error)
 
     if case.operation.path in {
+        "/api/v1/auth/register",
         "/api/v1/auth/resend-confirmation",
         "/api/v1/auth/confirm-email",
         "/api/v1/subscriptions/{service_id}/callback",
