@@ -7,6 +7,7 @@ app/api/__init__.py
 app/api/about.py
 app/api/deps.py
 app/api/v1/__init__.py
+app/api/v1/admin.py
 app/api/v1/auth.py
 app/api/v1/catalog.py
 app/api/v1/gmail.py
@@ -33,7 +34,10 @@ app/engine/__init__.py
 app/engine/node.py
 app/engine/references.py
 app/engine/registry.py
+<<<<<<< HEAD
 app/engine/resolver.py
+=======
+>>>>>>> 24f9e616ba5f02deaee5935d62e5317c1bacf578
 app/engine/validation.py
 app/engine/workflow.py
 app/engine/nodes/__init__.py
@@ -62,6 +66,7 @@ area_server.egg-info/dependency_links.txt
 area_server.egg-info/requires.txt
 area_server.egg-info/top_level.txt
 tests/test_about.py
+tests/test_admin.py
 tests/test_api.py
 tests/test_auth.py
 tests/test_calendar.py
