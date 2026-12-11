@@ -63,8 +63,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setIsLoading(false);
       }
     }
-
-    setIsLoading(true);
     bootstrap();
     return () => {
       cancelled = true;
