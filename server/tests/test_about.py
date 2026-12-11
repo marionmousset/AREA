@@ -1,6 +1,6 @@
+import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
-import pytest
 
 from app.api.about import build_about
 from app.engine.node import Node, NodeKind
