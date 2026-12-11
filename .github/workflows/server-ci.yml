@@ -65,9 +65,13 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      - name: OpenAPI contract test (Schemathesis)
+        run: pytest -q tests/test_contract.py
+
       - name: Tests with coverage (gate at 70 %)
         run: >
           pytest
+          --ignore=tests/test_contract.py
           --cov=app
           --cov-branch
           --cov-report=term-missing
