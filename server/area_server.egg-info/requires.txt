@@ -4,6 +4,7 @@ sqlalchemy>=2.0
 psycopg[binary]
 alembic
 pwdlib[argon2]
+PyJWT>=2.10
 
 [dev]
 pytest
