@@ -7,8 +7,8 @@ Règle de la valeur manquante : si la clé n'a pas été publiée ou vaut None,
 le run échoue avec MissingValueError. "", 0 et False sont de vraies valeurs et passent.
 """
 
-from typing import Any
 import re
+from typing import Any
 
 from app.engine.references import PLACEHOLDER, parse_reference
 
