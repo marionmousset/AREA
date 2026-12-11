@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: build Image
-        run: docker build -t area-mobile:ci ./mobile
+        run: docker build -t area-mobile:ci -f mobile/Dockerfile .
       - name: Run container to build APK
         run: docker run --rm -v ${{ github.workspace }}/mobile/apk:/output area-mobile:ci
       - uses: actions/upload-artifact@v4

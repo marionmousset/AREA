@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useServer } from '@/lib/config/ServerContext';
 import { deleteToken, getToken, saveToken } from './TokenStorage';
+import { useApiClient } from '@/api/client';
 
 export type User = {
   id: string;
@@ -33,6 +34,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { apiUrl, isLoading: isServerLoading } = useServer();
+  const api = useApiClient();
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -71,30 +73,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [apiUrl, isServerLoading]);
 
   async function login(identifier: string, password: string) {
-    const res = await fetch(`${apiUrl}/api/v1/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, password, client: 'mobile' }),
+    const res = await api.POST('/api/v1/auth/login', {
+      body: { identifier, password, client: 'mobile' },
     });
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      throw new AuthError(res.status, body?.code ?? body?.error?.code);
+    if (!res.response.ok) {
+      const body = res.error as any;
+      throw new AuthError(res.response.status, body?.code ?? body?.error?.code);
     }
-    const data: { user: User; access_token: string } = await res.json();
-    await saveToken(data.access_token);
-    setToken(data.access_token);
-    setUser(data.user);
+    if (!res.data?.access_token) {
+      throw new AuthError(res.response.status, 'missing_access_token');
+    }
+    await saveToken(res.data.access_token);
+    setToken(res.data.access_token);
+    setUser(res.data.user);
   }
 
   async function register(username: string, email: string, password: string) {
-    const res = await fetch(`${apiUrl}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, email, password }),
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      throw new AuthError(res.status, body?.code ?? body?.error?.code);
+    const res = await api.POST('/api/v1/auth/register', { body: { username, email, password } });
+    if (!res.response.ok) {
+      const body = res.error as any;
+      throw new AuthError(res.response.status, body?.code ?? body?.error?.code);
     }
     // Pas de token ici : le compte doit d'abord être confirmé par email.
   }
@@ -102,10 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logout() {
     try {
       if (token) {
-        await fetch(`${apiUrl}/api/v1/auth/logout`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        await api.POST('/api/v1/auth/logout', { headers: { Authorization: `Bearer ${token}` } });
       }
     } catch {
       // On déconnecte localement même si le serveur ne répond pas.

@@ -26,19 +26,27 @@ RUN yes | sdkmanager --licenses > /dev/null \
     && sdkmanager "platform-tools"
 
 # --- 2. JS dependencies (cached layer) -------------------------------------
+# Built from the repository root (npm workspaces): the root lock file and the
+# shared packages (@area/api-client) live outside mobile/.
+# npm needs the package.json of every workspace listed in the lock file.
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+COPY mobile/package.json mobile/
+COPY web/package.json web/
+COPY packages/api-client/package.json packages/api-client/
+RUN npm ci -w mobile
 
 # --- 3. Source code -------------------------------------------------------
-# mobile/.dockerignore keeps out node_modules, android/, .env, keystores...
-COPY . .
+# mobile/Dockerfile.dockerignore keeps out node_modules, android/, .env, keystores...
+COPY packages/ packages/
+COPY mobile/ mobile/
+WORKDIR /app/mobile
 
 # --- 4. Native Android project + APK -------------------------------------------
 ENV NODE_ENV=production
 RUN npx expo prebuild --platform android --no-install --clean
 
-WORKDIR /app/android
+WORKDIR /app/mobile/android
 # --no-daemon: no background Gradle process left in the image.
 RUN ./gradlew assembleRelease --no-daemon
 
