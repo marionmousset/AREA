@@ -1,7 +1,29 @@
 {
+  "auth": {
+    "login": { "title": "Login" },
+    "register": {
+      "title": "Create an account",
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "submit": "Create account",
+      "hasAccount": "Already have an account?",
+      "errors": {
+        "usernameRequired": "Username is required",
+        "usernameInvalid": "3-32 characters, letters, numbers, and . _ - only",
+        "emailRequired": "Email is required",
+        "emailInvalid": "Enter a valid email address",
+        "passwordRequired": "Password is required",
+        "passwordTooShort": "Password must be at least 8 characters",
+        "passwordMismatch": "Passwords do not match"
+      }
+    }
+  },
   "common": {
     "loading": "Loading…",
-    "language": "Language"
+    "language": "Language",
+    "unexpectedError": "Something went wrong. Please try again."
   },
   "errors": {
     "generic": "Something went wrong: {{message}}"
