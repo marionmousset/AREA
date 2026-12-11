@@ -5,6 +5,8 @@ from app.connectors.calendar import create_event_with_access_token, list_events
 from app.connectors.calendar_nodes import (
     CalendarCreateEvent,
     CalendarCreateEventParams,
+    CalendarEventCreated,
+    CalendarEventCreatedParams,
 )
 from app.engine.node import ExecutionContext
 
@@ -121,6 +123,51 @@ def test_create_event_reaction_uses_execution_context_access_token(monkeypatch):
         "event_id": "event-1",
         "html_link": "https://calendar.example/event-1",
     }
+
+
+def test_event_created_action_uses_execution_context_access_token(monkeypatch):
+    calls = []
+
+    def fake_list_events(
+        access_token,
+        *,
+        calendar_id,
+        query,
+        max_results,
+        page_token,
+    ):
+        calls.append((access_token, calendar_id, query, max_results, page_token))
+        return {
+            "events": [
+                {
+                    "id": "event-1",
+                    "summary": "Planning",
+                    "description": "Weekly planning",
+                    "location": "Room 1",
+                    "html_link": "https://calendar.example/event-1",
+                    "start": "2026-12-12T10:00:00Z",
+                    "end": "2026-12-12T11:00:00Z",
+                    "created": "2026-12-11T16:00:00Z",
+                    "updated": "2026-12-11T16:01:00Z",
+                }
+            ]
+        }
+
+    monkeypatch.setattr(
+        "app.connectors.calendar_nodes.list_events_with_access_token",
+        fake_list_events,
+    )
+
+    result = asyncio.run(
+        CalendarEventCreated().execute(
+            CalendarEventCreatedParams(calendar_id="work", query="planning"),
+            ExecutionContext(access_token="calendar-access"),
+        )
+    )
+
+    assert calls == [("calendar-access", "work", "planning", 1, None)]
+    assert result["id"] == "event-1"
+    assert result["summary"] == "Planning"
 
 
 def test_list_events_calls_google_calendar_and_extracts_event(monkeypatch):

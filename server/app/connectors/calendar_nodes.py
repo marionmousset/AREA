@@ -1,11 +1,9 @@
-from typing import Any
-
 from pydantic import BaseModel, Field
 
 from app.connectors.calendar import (
     CalendarAPIError,
     create_event_with_access_token,
-    list_events,
+    list_events_with_access_token,
 )
 from app.engine.node import ExecutionContext, Node, NodeKind
 
@@ -36,15 +34,13 @@ class CalendarEventCreated(Node):
     async def execute(
         self,
         params: BaseModel,
-        context: dict[str, Any],
+        context: ExecutionContext,
     ) -> dict[str, str]:
         if not isinstance(params, CalendarEventCreatedParams):
             raise TypeError("CalendarEventCreated requires CalendarEventCreatedParams.")
 
-        result = list_events(
-            context["db"],
-            context["user_id"],
-            context["settings"],
+        result = list_events_with_access_token(
+            context.access_token,
             calendar_id=params.calendar_id,
             query=params.query,
             max_results=1,

@@ -155,6 +155,27 @@ def list_events(
     updated_min: str | None = None,
 ) -> dict[str, Any]:
     access_token = get_valid_access_token(db, user_id, "calendar", settings)
+    return list_events_with_access_token(
+        access_token,
+        calendar_id=calendar_id,
+        query=query,
+        max_results=max_results,
+        page_token=page_token,
+        time_min=time_min,
+        updated_min=updated_min,
+    )
+
+
+def list_events_with_access_token(
+    access_token: str,
+    *,
+    calendar_id: str = "primary",
+    query: str | None = None,
+    max_results: int = 100,
+    page_token: str | None = None,
+    time_min: str | None = None,
+    updated_min: str | None = None,
+) -> dict[str, Any]:
     params: dict[str, str | int | bool] = {
         "maxResults": max_results,
         "singleEvents": True,

@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
     cors_origins: list[AnyHttpUrl] = []  # JSON dans l'env : '["http://localhost:8081"]'
+    poll_interval_seconds: int = Field(default=30, ge=1)
 
     # --- Persistance ---
     database_url: PostgresDsn

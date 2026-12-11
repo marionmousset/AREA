@@ -69,12 +69,17 @@ includes the overall `status` and a status for each dependency (for example,
 | `AREA_SECRET_KEY` | yes | Token signing key. No default on purpose: the app refuses to start without it |
 | `AREA_ENVIRONMENT` | no | `dev` (default), `test` or `prod` |
 | `AREA_CORS_ORIGINS` | no | Allowed web origins (JSON list) |
+| `AREA_POLL_INTERVAL_SECONDS` | no | Poller interval in seconds; defaults to `30` |
 | `AREA_GOOGLE__CLIENT_ID` / `__CLIENT_SECRET` | no | Shared OAuth2 credentials for Google Calendar and Gmail subscriptions |
 | `AREA_MICROSOFT__CLIENT_ID` / `__CLIENT_SECRET` | no | OAuth2 credentials for Outlook subscriptions |
 | `AREA_GITHUB__CLIENT_ID` / `__CLIENT_SECRET` | no | OAuth2 credentials for GitHub subscriptions |
 | `AREA_<PROVIDER>__REDIRECT_URI` | no | Optional callback URI registered with the provider; defaults to `AREA_PUBLIC_API_URL` + `/api/v1/subscriptions/<service>/callback` (leave unset for Google when using both services) |
 
 Authenticated clients can list and disconnect subscriptions at `/api/v1/subscriptions`, and start an OAuth2 authorization at `/api/v1/subscriptions/{service_id}/authorize`. Google Calendar uses the `calendar` service id and requests permission to read and manage events; Gmail uses `gmail` and requests permission to read and send messages. Both use the same Google OAuth client but separate subscriptions and scopes. The callback stores only provider-granted scopes and encrypted tokens. Gmail messages can be listed at `GET /api/v1/gmail/messages` (Gmail search syntax is accepted in the optional `query` parameter, with pagination); each result includes its sender address, subject, and plain-text body (HTML body when no plain-text part exists). Messages can be sent at `POST /api/v1/gmail/messages/send` using `{ "to": "...", "subject": "...", "body": "..." }`. These routes require an authenticated AREA user with Gmail connected. Hooks should obtain delegated credentials through `app.hooks.oauth_tokens.get_hook_access_token`; it refreshes credentials close to expiry and the caller commits the database transaction. Keep `AREA_SECRET_KEY` stable: it also encrypts stored provider tokens.
+
+Docker Compose runs a separate `poller` service. It reads enabled workflows every
+`AREA_POLL_INTERVAL_SECONDS`, dispatches Gmail and Calendar triggers to their observers,
+and calls `run_workflow` for each event that has not already been seen by that workflow.
 
 
 
