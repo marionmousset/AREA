@@ -21,7 +21,7 @@ from app.models import Service, Subscription, User
 def oauth_context():
     settings = Settings(
         database_url="postgresql+psycopg://test:test@localhost:5432/test",
-        secret_key="a-test-signing-key-with-at-least-32-bytes", # gitleaks:allow
+        secret_key="a-test-signing-key-with-at-least-32-bytes",  # gitleaks:allow
         google=OAuthProvider(
             client_id="google-client",
             client_secret="google-secret",
