@@ -11,7 +11,7 @@ from app.core.errors import AppError
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.engine.registry import NodeRegistry
-from app.models import User
+from app.models import Role, User
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DbDep = Annotated[Session, Depends(get_db)]
@@ -66,3 +66,12 @@ def get_registry(request: Request) -> NodeRegistry:
 
 
 RegistryDep = Annotated[NodeRegistry, Depends(get_registry)]
+
+
+def require_admin(user: CurrentUserDep) -> User:
+    if user.role != Role.ADMIN:
+        raise AppError(403, "admin_required", "Admin access is required.")
+    return user
+
+
+AdminDep = Annotated[User, Depends(require_admin)]
