@@ -46,4 +46,13 @@ export const en = {
     link: 'Already have an account? Login',
   },
   loading: 'Loading…',
+  retry: 'Retry',
+  error: 'Error',
+  errors: {
+    invalid_credentials: 'Incorrect username or password',
+    email_not_confirmed: 'Confirm your email before logging in',
+    account_already_exists: 'This account already exists',
+    email_delivery_failed: 'Could not send the confirmation email',
+    validation_error: 'Check the form fields',
+  },
 } as const;
