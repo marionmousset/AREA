@@ -157,7 +157,10 @@ def test_first_error_stops_the_run():
         # valeur non publiée par le trigger
         ({"reactions": [echo("{{ trigger.author }}")]}, "MissingValueError"),
         # greater_than sur un texte
-        ({"condition": condition("{{ trigger.title }}", "greater_than", 1, ["x"])}, "ConditionError"),
+        (
+            {"condition": condition("{{ trigger.title }}", "greater_than", 1, ["x"])},
+            "ConditionError",
+        ),
     ],
 )
 def test_run_fails_with_clear_error(definition, error):
