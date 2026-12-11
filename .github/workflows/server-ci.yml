@@ -48,7 +48,7 @@ jobs:
       AREA_ENVIRONMENT: test
       AREA_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
       AREA_TEST_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
-      AREA_SECRET_KEY: ci-only-not-a-secret
+      AREA_SECRET_KEY: ci-only-not-a-secret-with-32-bytes
 
     steps:
       - uses: actions/checkout@v7
