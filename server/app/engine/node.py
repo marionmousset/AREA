@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, ClassVar
 
@@ -10,11 +11,22 @@ class NodeKind(StrEnum):
     REACTION = "reaction"
 
 
+# ça fait que c'est non modifiable
+@dataclass(frozen=True)
+class ExecutionContext:
+    """Ce que l'exécuteur fournit à un node quand il l'exécute, en plus de ses params."""
+
+    # token OAuth de l'utilisateur pour le service du node, déjà valide
+    # factice pour un service sans OAuth (ex : météo) et le node l'ignore + ne l'envoie jamais
+    access_token: str
+
+
 class Node(ABC):
     """Base class of every node type. A node is one step of a workflow.
 
     Attributes:
-        type: Unique identifier of the node type, as "<service>.<name>" (e.g. "gmail.new_email").
+        type: Unique identifier of the node type, as "<service>.<name>"
+            (e.g. "calendar.event_created").
             Stored in the workflow definition, so it must never change once released.
         kind: ACTION if the node triggers the workflow, REACTION if it acts on a service.
         service: Id of the service the node belongs to; must match a row of the `services` table.
@@ -37,5 +49,5 @@ class Node(ABC):
         return cls.Params.model_validate(params)
 
     @abstractmethod
-    async def execute(self, params: BaseModel, context: dict[str, Any]) -> dict[str, Any]:
+    async def execute(self, params: BaseModel, context: ExecutionContext) -> dict[str, Any]:
         """Run the node and return the published values, keyed by `outputs`."""

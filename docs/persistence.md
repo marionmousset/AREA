@@ -32,7 +32,7 @@ erDiagram
         timestamptz created_at
     }
     services {
-        string id PK "gmail, github..."
+        string id PK "calendar, gmail, github..."
         timestamptz disabled_at
         timestamptz created_at
     }
@@ -71,6 +71,12 @@ erDiagram
         timestamptz seen_at
     }
 ```
+
+Subscription token columns contain authenticated ciphertext (AES-GCM), not provider
+credentials in clear text. The encryption key is derived from `AREA_SECRET_KEY`, so
+changing that setting requires reconnecting existing services. OAuth hooks request a
+valid delegated token through `app.hooks.oauth_tokens.get_hook_access_token`; an
+expired token is refreshed and the caller commits the resulting transaction.
 
 ## Design decisions
 

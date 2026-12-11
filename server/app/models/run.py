@@ -24,7 +24,7 @@ class Run(Base):
         ForeignKey("workflows.id", ondelete="CASCADE"), index=True
     )
     status: Mapped[RunStatus] = mapped_column(
-        Enum(RunStatus, native_enum=False), default=RunStatus.RUNNING
+        Enum(RunStatus, native_enum=False, values_callable=lambda e: [m.value for m in e]),
     )
     # resultat de chaque node exécuté
     node_results: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
