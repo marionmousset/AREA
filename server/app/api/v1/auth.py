@@ -5,7 +5,7 @@ from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, Response, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jwt.exceptions import InvalidTokenError
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -136,7 +136,16 @@ def resend_confirmation(
     return response
 
 
-@router.get("/confirm-email", response_class=HTMLResponse, include_in_schema=False)
+@router.get(
+    "/confirm-email",
+    response_class=JSONResponse,
+    responses={
+        200: {
+            "description": "Confirmation form",
+            "content": {"text/html": {"schema": {"type": "string"}}},
+        }
+    },
+)
 def show_confirmation_form(token: str, settings: SettingsDep) -> HTMLResponse:
     escaped_token = html.escape(token, quote=True)
     action = html.escape(

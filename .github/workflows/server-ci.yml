@@ -48,7 +48,7 @@ jobs:
       AREA_ENVIRONMENT: test
       AREA_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
       AREA_TEST_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
-      AREA_SECRET_KEY: ci-only-not-a-secret
+      AREA_SECRET_KEY: ci-only-not-a-secret-with-32-bytes
 
     steps:
       - uses: actions/checkout@v7
@@ -65,9 +65,13 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      - name: OpenAPI contract test (Schemathesis)
+        run: pytest -q tests/test_contract.py
+
       - name: Tests with coverage (gate at 70 %)
         run: >
           pytest
+          --ignore=tests/test_contract.py
           --cov=app
           --cov-branch
           --cov-report=term-missing

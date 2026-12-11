@@ -364,6 +364,20 @@ def test_oauth_callback_rejects_tampered_state(oauth_context):
     assert response.json()["code"] == "invalid_oauth_state"
 
 
+def test_oauth_callback_treats_empty_error_as_absent(oauth_context):
+    db, settings, _ = oauth_context
+    client, _ = _client(db, settings)
+
+    with client:
+        response = client.get(
+            "/api/v1/subscriptions/calendar/callback",
+            params={"code": "authorization-code", "state": "invalid", "error": ""},
+        )
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "invalid_oauth_state"
+
+
 def test_hook_token_refreshes_expiring_subscription(oauth_context, monkeypatch):
     db, settings, user = oauth_context
     subscription = Subscription(

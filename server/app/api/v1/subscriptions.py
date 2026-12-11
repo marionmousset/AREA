@@ -70,7 +70,7 @@ def oauth_callback(
     code: Annotated[str | None, Query(min_length=1)] = None,
     error: str | None = None,
 ) -> SubscriptionStatus:
-    if error is not None:
+    if error:
         raise AppError(
             status.HTTP_400_BAD_REQUEST,
             "oauth_authorization_denied",
