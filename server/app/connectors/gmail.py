@@ -178,6 +178,21 @@ def list_messages(
     page_token: str | None,
 ) -> dict[str, Any]:
     access_token = get_valid_access_token(db, user_id, "gmail", settings)
+    return list_messages_with_access_token(
+        access_token,
+        query=query,
+        max_results=max_results,
+        page_token=page_token,
+    )
+
+
+def list_messages_with_access_token(
+    access_token: str,
+    *,
+    query: str | None,
+    max_results: int,
+    page_token: str | None,
+) -> dict[str, Any]:
     params: dict[str, str | int] = {"maxResults": max_results}
     if query:
         params["q"] = query
@@ -217,6 +232,21 @@ def send_email(
     body: str,
 ) -> dict[str, str]:
     access_token = get_valid_access_token(db, user_id, "gmail", settings)
+    return send_email_with_access_token(
+        access_token,
+        recipient=recipient,
+        subject=subject,
+        body=body,
+    )
+
+
+def send_email_with_access_token(
+    access_token: str,
+    *,
+    recipient: str,
+    subject: str,
+    body: str,
+) -> dict[str, str]:
     message = EmailMessage()
     message["To"] = Address(addr_spec=recipient)
     message["Subject"] = subject
