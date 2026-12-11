@@ -13,6 +13,7 @@ _KEY_VALUE = re.compile(
     re.IGNORECASE,
 )
 
+
 def redact(text: str, secrets: list[str]) -> str:
     for secret in sorted(secrets, key=len, reverse=True):
         if secret:
@@ -22,14 +23,16 @@ def redact(text: str, secrets: list[str]) -> str:
     text = _KEY_VALUE.sub(r"\1\2" + REDACTED, text)
     return text
 
+
 class RedactingFormatter(logging.Formatter):
-    def __init__(self, secrets: list[str], fmt: str | None=  None) -> None:
+    def __init__(self, secrets: list[str], fmt: str | None = None) -> None:
         super().__init__(fmt)
         self.secrets = secrets
 
     def format(self, record: logging.LogRecord) -> str:
         base = super().format(record)
         return redact(base, self.secrets)
+
 
 def configure_logging(settings: Settings) -> None:
     db_password = settings.database_url.hosts()[0].get("password")
@@ -40,7 +43,7 @@ def configure_logging(settings: Settings) -> None:
         settings.github.client_secret.get_secret_value(),
         db_password,
     ]
-    secrets = [s for s in candidates if s] 
+    secrets = [s for s in candidates if s]
     handler = logging.StreamHandler()
     handler.setFormatter(
         RedactingFormatter(secrets, "%(asctime)s %(levelname)s %(name)s: %(message)s")

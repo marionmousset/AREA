@@ -54,9 +54,7 @@ def health(response: Response) -> HealthResponse:
         else:
             dependencies["smtp"] = "ok"
 
-    status: Literal["ok", "error"] = (
-        "error" if "error" in dependencies.values() else "ok"
-    )
+    status: Literal["ok", "error"] = "error" if "error" in dependencies.values() else "ok"
     if status == "error":
         response.status_code = 503
     return HealthResponse(status=status, dependencies=dependencies)

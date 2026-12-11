@@ -69,3 +69,15 @@ class LoginResponse(BaseModel):
     access_token: str | None = None
     token_type: Literal["bearer"] | None = None
     expires_in: int | None = None
+
+
+class AdminUser(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    username: str | None
+    email: str
+    role: Role
+    created_at: datetime
+    email_verified_at: datetime | None
+    disabled_at: datetime | None

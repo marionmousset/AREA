@@ -69,8 +69,11 @@ def restore_logging():
     """configure_logging changes process-wide loggers: put them back after the test."""
     names = (None, "uvicorn", "uvicorn.error", "uvicorn.access")
     saved = {
-        name: (logging.getLogger(name).handlers[:], logging.getLogger(name).level,
-            logging.getLogger(name).propagate)
+        name: (
+            logging.getLogger(name).handlers[:],
+            logging.getLogger(name).level,
+            logging.getLogger(name).propagate,
+        )
         for name in names
     }
     yield

@@ -45,9 +45,7 @@ def error_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
             "model": ErrorResponse,
             "description": _DESCRIPTIONS[s],
             "content": {
-                "application/json": {
-                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
-                }
+                "application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}
             },
         }
         for s in statuses
