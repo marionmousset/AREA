@@ -40,11 +40,11 @@ export default function Login() {
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView contentContainerClassName="flex-grow justify-center px-10 py-6">
         <View className="gap-5">
-          <Text className="text-2xl font-bold text-center text-foreground">{t('login.title')}</Text>
-          <View className='gap-1.5'>
+          <Text className="text-center text-2xl font-bold text-foreground">{t('login.title')}</Text>
+          <View className="gap-1.5">
             <Text className="text-base text-muted-foreground">{t('login.email.label')}</Text>
             <TextInput
-              className="w-full rounded-md border border-input bg-background h-12 px-4 text-base text-foreground focus:border-ring"
+              className="h-12 w-full rounded-md border border-input bg-background px-4 text-base text-foreground focus:border-ring"
               placeholder={t('login.email.placeholder')}
               placeholderTextColor="hsl(208 12% 38%)"
               value={identifier}
@@ -54,10 +54,10 @@ export default function Login() {
               keyboardType="email-address"
             />
           </View>
-          <View className='gap-1.5'>
+          <View className="gap-1.5">
             <Text className="text-base text-muted-foreground">{t('login.password.label')}</Text>
             <TextInput
-              className="w-full rounded-md border border-input bg-background h-12 px-4 text-base text-foreground focus:border-ring"
+              className="h-12 w-full rounded-md border border-input bg-background px-4 text-base text-foreground focus:border-ring"
               placeholder={t('login.password.placeholder')}
               placeholderTextColor="hsl(208 12% 38%)"
               value={password}
@@ -68,7 +68,7 @@ export default function Login() {
             />
           </View>
           <Pressable
-            className="items-center rounded-md bg-primary px-4 h-12 justify-center active:opacity-80 disabled:opacity-50 mt-2"
+            className="mt-2 h-12 items-center justify-center rounded-md bg-primary px-4 active:opacity-80 disabled:opacity-50"
             onPress={handleSubmit}
             disabled={loading === true}
             accessibilityRole="button"
@@ -76,9 +76,7 @@ export default function Login() {
             {loading === true ? (
               <ActivityIndicator color="hsl(76 35.5% 93.9%)" />
             ) : (
-              <Text className="font-semibold text-primary-foreground">
-                {t('login.button')}
-              </Text>
+              <Text className="font-semibold text-primary-foreground">{t('login.button')}</Text>
             )}
           </Pressable>
           {loading === true && (
@@ -93,7 +91,7 @@ export default function Login() {
           )}
           <Link href="/register" asChild>
             <Pressable accessibilityRole="link">
-              <Text className="text-sm text-primary text-center">{t('login.link')}</Text>
+              <Text className="text-center text-sm text-primary">{t('login.link')}</Text>
             </Pressable>
           </Link>
         </View>

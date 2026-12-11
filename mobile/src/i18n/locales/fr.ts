@@ -24,7 +24,7 @@ export const fr = {
     },
     button: 'Connexion',
     error: 'Erreur lors de la connexion',
-    link: "Pas de compte ? Inscris-toi",
+    link: 'Pas de compte ? Inscris-toi',
   },
   register: {
     title: "S'inscrire",
@@ -43,6 +43,6 @@ export const fr = {
     button: "S'inscrire",
     error: "Erreur lors de l'inscription",
     success: 'Compte créé ! Vérifie tes mails pour le confirmer, puis connecte-toi.',
-    link: "Déjà un compte ? Connecte-toi",
+    link: 'Déjà un compte ? Connecte-toi',
   },
 } as const;
