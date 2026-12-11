@@ -87,6 +87,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }
 
+  async function register(identifier: string, password: string) {
+    const res = await fetch(`${apiUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, password, client: 'mobile' }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new AuthError(res.status, body?.code ?? body?.error?.code);
+    }
+    const data: { user: User; access_token: string } = await res.json();
+    await saveToken(data.access_token);
+    setToken(data.access_token);
+    setUser(data.user);
+  }
+
   async function logout() {
     try {
       if (token) {

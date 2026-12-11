@@ -12,4 +12,32 @@ export const fr = {
         "Serveur injoignable. Vérifie l'adresse (avec http:// ou https://) et ta connexion.",
     },
   },
+  login: {
+    title: 'Connexion',
+    email: {
+      label: 'Email',
+      placeholder: 'exemple@area.com',
+    },
+    password: {
+      label: 'Mot de passe',
+      placeholder: '*********',
+    },
+    button: 'Connexion',
+    error: 'Erreur lors de la connexion',
+    link: "Pas de compte ? Inscris-toi",
+  },
+  register: {
+    title: "S'inscrire",
+    email: {
+      label: 'Email',
+      placeholder: 'exemple@area.com',
+    },
+    password: {
+      label: 'Mot de passe',
+      placeholder: '*********',
+    },
+    button: "S'inscrire",
+    error: "Erreur lors de l'inscription",
+    link: "Déjà un compte ? Connecte-toi",
+  },
 } as const;
