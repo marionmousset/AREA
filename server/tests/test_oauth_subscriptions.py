@@ -119,6 +119,7 @@ def test_authorize_callback_stores_encrypted_tokens(oauth_context, monkeypatch):
         callback = client.get(
             "/api/v1/subscriptions/calendar/callback",
             params={"code": "authorization-code", "state": state},
+            follow_redirects=False,
         )
         listing = client.get(
             "/api/v1/subscriptions",
@@ -133,10 +134,8 @@ def test_authorize_callback_stores_encrypted_tokens(oauth_context, monkeypatch):
         )
 
     assert authorization.status_code == 302
-    assert callback.status_code == 200
-    assert callback.json()["connected"] is True
-    assert "provider-access" not in callback.text
-    assert "provider-refresh" not in callback.text
+    assert callback.status_code == 302
+    assert callback.headers["location"] == "mobile://services?connected=calendar"
     assert authorization_params["scope"] == ["https://www.googleapis.com/auth/calendar.events"]
     assert authorization_params["access_type"] == ["offline"]
     assert authorization_params["redirect_uri"] == [
@@ -152,6 +151,22 @@ def test_authorize_callback_stores_encrypted_tokens(oauth_context, monkeypatch):
     subscription = db.scalar(select(Subscription).where(Subscription.user_id == user.id))
     assert subscription is None
     assert requests[0][1]["grant_type"] == "authorization_code"
+
+
+def test_authorize_returns_json_url(oauth_context):
+    db, settings, _ = oauth_context
+    client, access_token = _client(db, settings)
+
+    with client:
+        response = client.get(
+            "/api/v1/subscriptions/calendar/authorize",
+            params={"format": "json"},
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["url"].startswith("https://accounts.example/authorize?")
+    assert parse_qs(urlparse(response.json()["url"]).query)["state"]
 
 
 def test_gmail_authorization_uses_gmail_readonly_scope(oauth_context):

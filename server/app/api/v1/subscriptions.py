@@ -1,7 +1,8 @@
-from typing import Annotated
+from typing import Annotated, Literal
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Query, Response, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 
 from app.api.deps import CurrentUserDep, DbDep, SettingsDep
@@ -47,19 +48,29 @@ def list_subscriptions(user: CurrentUserDep, db: DbDep) -> list[SubscriptionStat
 @router.get(
     "/{service_id}/authorize",
     response_class=RedirectResponse,
+    response_model=None,
     responses=error_responses(401, 404, 409, 503),
 )
-def authorize_service(service_id: str, user: CurrentUserDep, db: DbDep, settings: SettingsDep):
+def authorize_service(
+    service_id: str,
+    user: CurrentUserDep,
+    db: DbDep,
+    settings: SettingsDep,
+    format: Literal["json"] | None = None,
+) -> RedirectResponse | JSONResponse:
     try:
         url = authorization_url(db, user, service_id, settings)
     except OAuthFlowError as exc:
         _raise_api_error(exc)
+    if format == "json":
+        return JSONResponse({"url": url})
     return RedirectResponse(url, status_code=status.HTTP_302_FOUND)
 
 
 @router.get(
     "/{service_id}/callback",
-    response_model=SubscriptionStatus,
+    response_class=RedirectResponse,
+    response_model=None,
     responses=error_responses(400, 404, 409, 502, 503),
 )
 def oauth_callback(
@@ -69,7 +80,7 @@ def oauth_callback(
     state: Annotated[str, Query(min_length=1)],
     code: Annotated[str | None, Query(min_length=1)] = None,
     error: str | None = None,
-) -> SubscriptionStatus:
+) -> RedirectResponse:
     if error:
         raise AppError(
             status.HTTP_400_BAD_REQUEST,
@@ -86,11 +97,9 @@ def oauth_callback(
         subscription = complete_authorization(db, service_id, code, state, settings)
     except OAuthFlowError as exc:
         _raise_api_error(exc)
-    return SubscriptionStatus(
-        service_id=subscription.service_id,
-        connected=True,
-        scopes=subscription.scopes,
-        token_expires_at=subscription.token_expires_at,
+    return RedirectResponse(
+        f"mobile://services?{urlencode({'connected': subscription.service_id})}",
+        status_code=status.HTTP_302_FOUND,
     )
 
 
