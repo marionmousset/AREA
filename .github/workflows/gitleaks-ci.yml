@@ -19,4 +19,20 @@ jobs:
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz | tar -xz gitleaks
       - name: Run Gitleaks
         run: |
-          ./gitleaks git . --verbose --redact
+          ./gitleaks git . --verbose --redact --report-format json --report-path gitleaks-report.json
+      - name: Upload Gitleaks report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Gitleaks summary
+        if: always()
+        run: |
+          count=$(jq length gitleaks-report.json 2>/dev/null || echo "?")
+          commits=$(git rev-list --count HEAD)
+          echo "## Gitleaks" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commits scanned: $commits" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Secrets found: $count" >> "$GITHUB_STEP_SUMMARY"
