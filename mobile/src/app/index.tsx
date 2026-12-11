@@ -1,10 +1,10 @@
-import { Link, Redirect } from 'expo-router';
-import { View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { useAuth } from '@/lib/auth/AuthContext';
+import LoadingState from '@/components/loading-state';
 
 export default function Index() {
-  return (
-    <View className="flex-1 items-center justify-center bg-background">
-      <Redirect href="/login" />
-    </View>
-  );
+  const { isLoading, isAuthenticated } = useAuth();
+
+  if (isLoading) return <LoadingState />;
+  return <Redirect href={isAuthenticated ? '/settings' : '/login'} />;
 }

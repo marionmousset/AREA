@@ -45,4 +45,5 @@ export const fr = {
     success: 'Compte créé ! Vérifie tes mails pour le confirmer, puis connecte-toi.',
     link: 'Déjà un compte ? Connecte-toi',
   },
+  loading: 'Chargement…',
 } as const;
