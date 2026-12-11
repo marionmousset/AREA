@@ -45,4 +45,14 @@ export const fr = {
     success: 'Compte créé ! Vérifie tes mails pour le confirmer, puis connecte-toi.',
     link: 'Déjà un compte ? Connecte-toi',
   },
+  loading: 'Chargement…',
+  retry: 'Réessayer',
+  error: 'Erreur',
+  errors: {
+    invalid_credentials: 'Identifiant ou mot de passe incorrect',
+    email_not_confirmed: 'Confirme ton email avant de te connecter',
+    account_already_exists: 'Ce compte existe déjà',
+    email_delivery_failed: "Impossible d'envoyer le mail de confirmation",
+    validation_error: 'Vérifie les champs du formulaire',
+  },
 } as const;
