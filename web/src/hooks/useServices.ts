@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { getServices } from '../api/services'
+import { apiClient } from '../api/client'
 
 export function useServices() {
   return useQuery({
-    queryKey: ['services'],
-    queryFn: getServices,
+    queryKey: ['catalog'],
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET('/api/v1/catalog')
+      if (error) throw error
+      return data
+    },
   })
 }

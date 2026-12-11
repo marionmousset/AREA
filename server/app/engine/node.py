@@ -14,7 +14,8 @@ class Node(ABC):
     """Base class of every node type. A node is one step of a workflow.
 
     Attributes:
-        type: Unique identifier of the node type, as "<service>.<name>" (e.g. "gmail.new_email").
+        type: Unique identifier of the node type, as "<service>.<name>"
+            (e.g. "calendar.event_created").
             Stored in the workflow definition, so it must never change once released.
         kind: ACTION if the node triggers the workflow, REACTION if it acts on a service.
         service: Id of the service the node belongs to; must match a row of the `services` table.

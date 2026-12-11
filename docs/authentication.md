@@ -44,3 +44,27 @@ revocation list. Logging out does not invalidate a copied token; it remains usab
 until its short expiry. Production traffic must use HTTPS. Cookie authentication
 uses `SameSite=Lax`; any future cross-site cookie deployment must revisit CSRF
 protection and cookie settings.
+
+## Connecting OAuth2 services
+
+Authenticated clients start a service connection with
+`GET /api/v1/subscriptions/{service_id}/authorize`. The provider returns to the
+matching `/callback` endpoint; a signed, short-lived state binds the response to the
+initiating AREA user. `GET /api/v1/subscriptions` reports connected services and
+granted scopes without exposing credentials, and `DELETE /api/v1/subscriptions/{service_id}`
+disconnects one.
+
+Configure `AREA_GOOGLE__CLIENT_ID` and `AREA_GOOGLE__CLIENT_SECRET` for Google Calendar
+(service id `calendar`, with read/write access to events) and Gmail (service id `gmail`,
+with read-only access to email). These services share the same Google OAuth application
+but use separate subscriptions and scopes. Enable both the Google Calendar API and
+Gmail API in Google Cloud and register both callback URIs, built from `AREA_PUBLIC_API_URL`:
+`/api/v1/subscriptions/calendar/callback` and `/api/v1/subscriptions/gmail/callback`.
+Leave `AREA_GOOGLE__REDIRECT_URI` unset because the two services require different callback paths.
+`AREA_MICROSOFT__CLIENT_ID` and `AREA_MICROSOFT__CLIENT_SECRET` for Outlook, or
+`AREA_GITHUB__CLIENT_ID` and `AREA_GITHUB__CLIENT_SECRET` for GitHub. Register the
+matching callback URI built from `AREA_PUBLIC_API_URL` and
+`/api/v1/subscriptions/{service_id}/callback`, or set the provider-specific
+`AREA_<PROVIDER>__REDIRECT_URI` when a provider has a single service. Tokens are encrypted at rest using a key derived
+from `AREA_SECRET_KEY`. Hooks use `app.hooks.oauth_tokens.get_hook_access_token`,
+which refreshes expiring credentials before returning them.

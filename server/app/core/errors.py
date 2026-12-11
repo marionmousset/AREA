@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.engine.validation import WorkflowValidationError
 from app.schemas.errors import ErrorDetail, ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -70,6 +71,15 @@ async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResp
     )
 
 
+async def _workflow_validation_error(_: Request, exc: WorkflowValidationError) -> JSONResponse:
+    # le workflow a la bonne forme mais ne correspond pas au registre : 422 avec chaque erreur
+    details = [ErrorDetail(field=e["field"], message=e["message"]) for e in exc.errors]
+    return _response(
+        422,
+        ErrorResponse(code="invalid_workflow", message="Workflow is invalid.", details=details),
+    )
+
+
 async def _unhandled_error(_: Request, exc: Exception) -> JSONResponse:
     # Full details go to the server log only, never to the client.
     logger.exception("Unhandled error", exc_info=exc)
@@ -80,4 +90,5 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error)
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(WorkflowValidationError, _workflow_validation_error)
     app.add_exception_handler(Exception, _unhandled_error)

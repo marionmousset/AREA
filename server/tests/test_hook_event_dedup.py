@@ -20,10 +20,10 @@ def test_same_event_twice_is_rejected(db):
     """Un même event externe reçu deux fois pour un workflow n'est enregistré qu'une fois :
     le hook ne déclenche pas l'action en double."""
     wf = make_workflow(db)
-    db.add(HookEvent(workflow_id=wf.id, external_event_id="gmail-123"))
+    db.add(HookEvent(workflow_id=wf.id, external_event_id="calendar-event-123"))
     db.flush()
 
-    db.add(HookEvent(workflow_id=wf.id, external_event_id="gmail-123"))
+    db.add(HookEvent(workflow_id=wf.id, external_event_id="calendar-event-123"))
     with pytest.raises(IntegrityError):
         db.flush()
 
@@ -33,6 +33,6 @@ def test_same_event_on_two_workflows_is_allowed(db):
     le même event peut déclencher plusieurs workflows différents."""
     wf1 = make_workflow(db)
     wf2 = make_workflow(db)
-    db.add(HookEvent(workflow_id=wf1.id, external_event_id="gmail-123"))
-    db.add(HookEvent(workflow_id=wf2.id, external_event_id="gmail-123"))
+    db.add(HookEvent(workflow_id=wf1.id, external_event_id="calendar-event-123"))
+    db.add(HookEvent(workflow_id=wf2.id, external_event_id="calendar-event-123"))
     db.flush()

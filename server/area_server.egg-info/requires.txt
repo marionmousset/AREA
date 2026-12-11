@@ -5,6 +5,8 @@ psycopg[binary]
 alembic
 pwdlib[argon2]
 PyJWT>=2.10
+httpx
+cryptography
 
 [dev]
 pytest
