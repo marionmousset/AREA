@@ -50,7 +50,11 @@ class ConfirmationResendResponse(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    identifier: str = Field(min_length=1, max_length=320)
+    identifier: str = Field(
+        min_length=1,
+        max_length=320,
+        pattern=r"^[^\x00]+$",
+    )
     password: str = Field(min_length=1, max_length=128)
     client: Literal["web", "mobile"]
 

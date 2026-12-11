@@ -36,6 +36,8 @@ def configure_logging(settings: Settings) -> None:
     candidates = [
         settings.secret_key.get_secret_value(),
         settings.google.client_secret.get_secret_value(),
+        settings.microsoft.client_secret.get_secret_value(),
+        settings.github.client_secret.get_secret_value(),
         db_password,
     ]
     secrets = [s for s in candidates if s] 

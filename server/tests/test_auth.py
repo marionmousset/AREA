@@ -318,6 +318,21 @@ def test_login_rejects_bad_password_and_disabled_user(auth_db, api_prefix):
     assert disabled_user.status_code == 401
 
 
+def test_login_rejects_nul_identifier(auth_db, api_prefix):
+    with create_auth_client(auth_db) as client:
+        response = client.post(
+            f"{api_prefix}/auth/login",
+            json={
+                "identifier": "\x00",
+                "password": "correct-password",
+                "client": "mobile",
+            },
+        )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "validation_error"
+
+
 def test_login_rejects_unconfirmed_account(auth_db, api_prefix):
     user = create_user(auth_db)
     user.email_verified_at = None
