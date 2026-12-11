@@ -40,7 +40,18 @@ _DESCRIPTIONS = {
 
 def error_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
     """Build a `responses=` mapping that documents ErrorResponse for each status."""
-    return {s: {"model": ErrorResponse, "description": _DESCRIPTIONS[s]} for s in statuses}
+    return {
+        s: {
+            "model": ErrorResponse,
+            "description": _DESCRIPTIONS[s],
+            "content": {
+                "application/json": {
+                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                }
+            },
+        }
+        for s in statuses
+    }
 
 
 # Declared once on the FastAPI app: appears on every route of the OpenAPI description.
