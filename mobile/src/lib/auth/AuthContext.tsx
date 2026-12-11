@@ -87,20 +87,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }
 
-  async function register(identifier: string, password: string) {
+  async function register(username: string, email: string, password: string) {
     const res = await fetch(`${apiUrl}/api/v1/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, password, client: 'mobile' }),
+      body: JSON.stringify({ username, email, password }),
     });
     if (!res.ok) {
       const body = await res.json().catch(() => null);
       throw new AuthError(res.status, body?.code ?? body?.error?.code);
     }
-    const data: { user: User; access_token: string } = await res.json();
-    await saveToken(data.access_token);
-    setToken(data.access_token);
-    setUser(data.user);
+    // Pas de token ici : le compte doit d'abord être confirmé par email.
   }
 
   async function logout() {
@@ -122,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ token, user, isAuthenticated: token !== null, isLoading, login, logout }}
+      value={{ token, user, isAuthenticated: token !== null, isLoading, login, logout, register }}
     >
       {children}
     </AuthContext.Provider>

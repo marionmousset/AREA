@@ -2,30 +2,36 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { ActivityIndicator, Text, View, TextInput, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link, useRouter } from 'expo-router';
+import { Link } from 'expo-router';
 import { AuthError, useAuth } from '@/lib/auth/AuthContext';
 
 export default function Register() {
   const { t } = useTranslation();
-  const router = useRouter();
   const { register } = useAuth();
-  const [identifier, setIdentifier] = useState('');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
 
-  function handleChangeIdentifier(text: string) {
-    setIdentifier(text);
+  function handleChangeUsername(text: string) {
+    setUsername(text);
+  }
+  function handleChangeEmail(text: string) {
+    setEmail(text);
   }
   function handleChangePassword(text: string) {
     setPassword(text);
   }
   async function handleSubmit() {
-    await register(identifier, password)
+    setLoading(true);
+    setError('');
+    setSuccess(false);
+    await register(username, email, password)
       .then(() => {
         setLoading(false);
-        setError('');
-        router.replace('/');
+        setSuccess(true);
       })
       .catch((err: AuthError) => {
         setLoading(false);
@@ -47,11 +53,23 @@ export default function Register() {
               className="w-full rounded-md border border-input bg-background h-12 px-4 text-base text-foreground focus:border-ring"
               placeholder={t('register.email.placeholder')}
               placeholderTextColor="hsl(208 12% 38%)"
-              value={identifier}
-              onChangeText={handleChangeIdentifier}
+              value={email}
+              onChangeText={handleChangeEmail}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
+            />
+          </View>
+          <View className='gap-1.5'>
+            <Text className="text-base text-muted-foreground">{t('register.username.label')}</Text>
+            <TextInput
+              className="w-full rounded-md border border-input bg-background h-12 px-4 text-base text-foreground focus:border-ring"
+              placeholder={t('register.username.placeholder')}
+              placeholderTextColor="hsl(208 12% 38%)"
+              value={username}
+              onChangeText={handleChangeUsername}
+              autoCapitalize="none"
+              autoCorrect={false}
             />
           </View>
           <View className='gap-1.5'>
@@ -64,7 +82,7 @@ export default function Register() {
               onChangeText={handleChangePassword}
               autoCapitalize="none"
               autoCorrect={false}
-              keyboardType="email-address"
+              secureTextEntry
             />
           </View>
           <Pressable
@@ -86,9 +104,14 @@ export default function Register() {
               {t('settings.adress.loading')}
             </Text>
           )}
+          {success && (
+            <Text className="text-sm text-foreground" accessibilityLiveRegion="polite">
+              {t('register.success')}
+            </Text>
+          )}
           {error !== '' && (
             <Text className="text-sm text-destructive" accessibilityLiveRegion="assertive">
-              {t('settings.adress.unreachable')}
+              {error}
             </Text>
           )}
           <Link href="/login" asChild>

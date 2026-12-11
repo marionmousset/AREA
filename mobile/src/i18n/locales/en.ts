@@ -32,12 +32,17 @@ export const en = {
       label: 'Email',
       placeholder: 'example@area.com',
     },
+    username: {
+      label: 'Username',
+      placeholder: 'example',
+    },
     password: {
       label: 'Password',
       placeholder: '*********',
     },
     button: 'Register',
     error: 'Registration failed',
+    success: 'Account created! Check your email to confirm it, then log in.',
     link: 'Already have an account? Login',
   },
 } as const;

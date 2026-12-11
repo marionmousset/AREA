@@ -64,7 +64,7 @@ export default function Login() {
               onChangeText={handleChangePassword}
               autoCapitalize="none"
               autoCorrect={false}
-              keyboardType="email-address"
+              secureTextEntry
             />
           </View>
           <Pressable
