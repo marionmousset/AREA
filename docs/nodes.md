@@ -1,0 +1,101 @@
+A **workflow** (an AREA) is a chain of **nodes**. A node is one step: it
+*watches* a service, *does something* on a service, or *chooses a path*.
+
+```
+trigger ──► reaction ──► ... ──► [condition] ──┬─ then ──► reaction ──► ...
+                                               └─ else ──► reaction ──► ...
+```
+
+## The three kinds of node
+
+| Kind | Role | Example | Position in a workflow |
+|---|---|---|---|
+| `action` | Detects an event on a service and **starts** the workflow | "a new email arrived in Gmail" | Always first, exactly one (`trigger`) |
+| `reaction` | **Does something** on a service; its params can use what previous nodes published, but don't have to | "send an email", "create a GitHub issue" | After the trigger, one or more |
+| `condition` | **Compares** two values and picks a branch (`then` or `else`) | "`{{ trigger.temperature }}` greater_than 10" | Optional, at most one; usually right after the trigger, or after the common reactions |
+
+Actions and reactions are written the same way: a Python class inheriting from
+`Node` (`server/app/engine/node.py`), registered in the node registry. Only
+`kind` tells them apart.
+
+## The condition
+
+The condition is the only **built-in** node: it calls no service and there is
+only one sort of it (`left operator right`), so it is not a `Node` class and is
+not in the registry. It is described by the `Condition` model
+(`server/app/engine/workflow.py`) and stored inside the workflow JSON:
+
+```json
+"condition": {
+  "left": "{{ trigger.subject }}",
+  "operator": "contains",
+  "right": "urgent",
+  "then": [{ "type": "discord.send_message", "params": { "...": "..." } }],
+  "else": []
+}
+```
+
+- `operator`: `equals`, `not_equals`, `contains`, `greater_than`, `less_than`.
+- `then` / `else`: reactions run if the test is true / false. One branch may be
+  empty, not both.
+- Branches end the workflow.
+- It may directly follow the trigger (no common reactions).
+- It publishes no outputs: it cannot be referenced with `{{ }}`.
+
+## Anatomy of a node
+
+Actions and reactions are classes inheriting from `Node`. Example of a reaction:
+
+```python
+class SendEmail(Node):
+    type = "gmail.send_email"
+    kind = NodeKind.REACTION
+    service = "gmail"
+    description = "Send an email from the user's Gmail account."
+
+    class Params(BaseModel):
+        to: EmailStr
+        subject: str
+        body: str
+
+    outputs = ("message_id",)
+
+    async def execute(self, params: Params, context: ExecutionContext) -> dict[str, Any]:
+        message_id = await gmail.send(context.access_token, params.to, params.subject, params.body)
+        return {"message_id": message_id}
+```
+
+| Attribute | Meaning | Rule |
+|---|---|---|
+| `type` | Unique id of the node, `"<service>.<name>"` | Stored in saved workflows: **never rename it** once released |
+| `kind` | `NodeKind.ACTION` or `NodeKind.REACTION` | An action can only be the trigger, a reaction never |
+| `service` | Service the node belongs to | Must exist in the `services` table |
+| `description` | Sentence shown to users in the catalog | Short, user-facing |
+| `Params` | Pydantic model of what the user configures | Validates the workflow on save; becomes the JSON Schema of the client form in `/about.json` |
+| `outputs` | Keys the node publishes, usable as `{{ <node>.<key> }}` | `execute` must return exactly these keys; `()` if nothing |
+| `execute` | Does the actual work | Receives final params (references already replaced) and an `ExecutionContext` |
+
+### `ExecutionContext`
+
+What the executor gives the node besides its params:
+
+- `access_token`: the user's OAuth token for the node's service, already
+  valid (refreshed by the executor). For a service without OAuth (e.g. weather)
+  it is a dummy value: ignore it.
+
+A node never touches the database: everything it needs is in `params` and
+`context`. This keeps nodes small and testable with fake values.
+
+## Life of a node
+
+Example: `gmail.send_email`.
+
+| # | When | Who uses the node | What it reads | Result |
+|---|---|---|---|---|
+| 1 | Server starts | Registry | All class attributes | Node is known (only if listed in `ALL_NODES`) |
+| 2 | App opens the catalog | `GET /about.json` | `type`, `description`, `Params`, `outputs` | Apps show a form with `to`, `subject`, `body` |
+| 3 | User saves a workflow | Validation | `kind`, `Params`, `outputs` | Workflow saved, or 422 `invalid_workflow` |
+| 4 | Workflow runs | Executor | `execute()` | Email sent, `message_id` available to next nodes |
+
+Steps 1–3 only read the class attributes (what the node *is*): nothing is sent.
+Only step 4 calls `execute` (what the node *does*): the email is really sent.
