@@ -16,6 +16,7 @@ type AuthContextValue = {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (identifier: string, password: string) => Promise<void>;
+  register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -85,6 +86,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }
 
+  async function register(username: string, email: string, password: string) {
+    const res = await fetch(`${apiUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new AuthError(res.status, body?.code ?? body?.error?.code);
+    }
+    // Pas de token ici : le compte doit d'abord être confirmé par email.
+  }
+
   async function logout() {
     try {
       if (token) {
@@ -104,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ token, user, isAuthenticated: token !== null, isLoading, login, logout }}
+      value={{ token, user, isAuthenticated: token !== null, isLoading, login, logout, register }}
     >
       {children}
     </AuthContext.Provider>
