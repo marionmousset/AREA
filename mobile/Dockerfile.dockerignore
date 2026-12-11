@@ -1,0 +1,16 @@
+# Used with mobile/Dockerfile (build context: repository root).
+**/node_modules
+**/.expo
+mobile/android
+mobile/ios
+**/dist
+.git
+**/.env
+**/.env.*
+!**/.env.example
+**/*.keystore
+**/*.jks
+server
+db
+docs
+spikes
