@@ -37,7 +37,6 @@ class Operator(StrEnum):
 
 class StrictModel(BaseModel):
     """Classe parente de tous les modèles du workflow, jamais utilisée seule.
-
     - extra="forbid" : un champ inconnu (faute de frappe, condition imbriquée, 2e condition)
       provoque une erreur au lieu d'être ignoré en silence.
     - populate_by_name=True : un champ avec alias accepte aussi son nom Python
@@ -66,11 +65,9 @@ class NodeRef(StrictModel):
 
 class Condition(StrictModel):
     """Node condition : compare deux valeurs et envoie l'exécution dans une des deux branches.
-
     C'est le seul node qui n'est pas dans le registre : il n'en existe qu'une sorte
     (left operator right) et il n'appelle aucun service, donc ce modèle suffit à le décrire.
     Stockée dans le JSON du workflow, sans table dédiée.
-
     Exemple : "{{ trigger.temperature }}" greater_than 10
       -> vrai : réactions de `then` ; faux : réactions de `else`.
     Le workflow se termine au bout de la branche choisie.
@@ -82,6 +79,8 @@ class Condition(StrictModel):
     operator: Operator
     # valeur de référence : "urgent", 10...
     right: str | float
+    # savoir si on ignore les différentes possibilité ou non (ex: alice avec ALICE)
+    ignore_case: bool = False
     # réactions exécutées si le test est vrai
     then: list[NodeRef] = []
     # réactions exécutées si le test est faux
