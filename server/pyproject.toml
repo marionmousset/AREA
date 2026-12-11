@@ -10,6 +10,8 @@ dependencies = [
     "alembic",
     "pwdlib[argon2]",
     "PyJWT>=2.10",
+    "httpx",
+    "cryptography",
 ]
 
 [project.optional-dependencies]

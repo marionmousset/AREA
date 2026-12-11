@@ -1,4 +1,8 @@
+import { createApiClient } from '@area/api-client'
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+
+
+export const apiClient = createApiClient(API_URL)
 
 export class ApiError extends Error {
   status: number
