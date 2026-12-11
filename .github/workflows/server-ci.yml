@@ -68,6 +68,9 @@ jobs:
       - name: OpenAPI contract test (Schemathesis)
         run: pytest -q tests/test_contract.py
 
+      - name: Redaction test (secrets masked in logs)
+        run: pytest -v tests/test_logs.py
+
       - name: Tests with coverage (gate at 70 %)
         run: >
           pytest
