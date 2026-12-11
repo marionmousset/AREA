@@ -74,7 +74,7 @@ includes the overall `status` and a status for each dependency (for example,
 | `AREA_GITHUB__CLIENT_ID` / `__CLIENT_SECRET` | no | OAuth2 credentials for GitHub subscriptions |
 | `AREA_<PROVIDER>__REDIRECT_URI` | no | Optional callback URI registered with the provider; defaults to `AREA_PUBLIC_API_URL` + `/api/v1/subscriptions/<service>/callback` (leave unset for Google when using both services) |
 
-Authenticated clients can list and disconnect subscriptions at `/api/v1/subscriptions`, and start an OAuth2 authorization at `/api/v1/subscriptions/{service_id}/authorize`. Google Calendar uses the `calendar` service id and requests permission to read and manage events; Gmail uses `gmail` and requests read-only access. Both use the same Google OAuth client but separate subscriptions and scopes. The callback stores only provider-granted scopes and encrypted tokens. Hooks should obtain delegated credentials through `app.hooks.oauth_tokens.get_hook_access_token`; it refreshes credentials close to expiry and the caller commits the database transaction. Keep `AREA_SECRET_KEY` stable: it also encrypts stored provider tokens.
+Authenticated clients can list and disconnect subscriptions at `/api/v1/subscriptions`, and start an OAuth2 authorization at `/api/v1/subscriptions/{service_id}/authorize`. Google Calendar uses the `calendar` service id and requests permission to read and manage events; Gmail uses `gmail` and requests permission to read and send messages. Both use the same Google OAuth client but separate subscriptions and scopes. The callback stores only provider-granted scopes and encrypted tokens. Gmail messages can be listed at `GET /api/v1/gmail/messages` (Gmail search syntax is accepted in the optional `query` parameter, with pagination); each result includes its sender address, subject, and plain-text body (HTML body when no plain-text part exists). Messages can be sent at `POST /api/v1/gmail/messages/send` using `{ "to": "...", "subject": "...", "body": "..." }`. These routes require an authenticated AREA user with Gmail connected. Hooks should obtain delegated credentials through `app.hooks.oauth_tokens.get_hook_access_token`; it refreshes credentials close to expiry and the caller commits the database transaction. Keep `AREA_SECRET_KEY` stable: it also encrypts stored provider tokens.
 
 
 
@@ -87,6 +87,15 @@ The OpenAPI contract test must fail whenever the implementation and the descript
 ## Test
 
 Test are started by CI on every pull request using ruff. To avoid easy fixable errors, start ```ruff check .``` from the ```server/``` directory to fix fixable errors start ```ruff check . --fix``` and ```ruff format .```. 
+
+# Command to start test:
+```
+cd server
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q
+```
 ## Contributing
 
 Adding a Service, Action, REAction or workflow node: see `HOWTOCONTRIBUTE.md` at the repository root.

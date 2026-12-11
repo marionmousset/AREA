@@ -1,4 +1,7 @@
+import base64
 from datetime import UTC, datetime, timedelta
+from email import message_from_bytes
+from email.policy import default
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -21,7 +24,7 @@ from app.models import Service, Subscription, User
 def oauth_context():
     settings = Settings(
         database_url="postgresql+psycopg://test:test@localhost:5432/test",
-        secret_key="a-test-signing-key-with-at-least-32-bytes", # gitleaks:allow
+        secret_key="a-test-signing-key-with-at-least-32-bytes",  # gitleaks:allow
         google=OAuthProvider(
             client_id="google-client",
             client_secret="google-secret",
@@ -172,6 +175,173 @@ def test_gmail_authorization_uses_gmail_readonly_scope(oauth_context):
     ]
     assert params["access_type"] == ["offline"]
     assert params["redirect_uri"] == ["http://localhost:8000/api/v1/subscriptions/gmail/callback"]
+
+
+def _connect_gmail(db, settings, user):
+    subscription = Subscription(
+        user_id=user.id,
+        service_id="gmail",
+        access_token=encrypt_token("gmail-access", settings),
+        refresh_token=encrypt_token("gmail-refresh", settings),
+        token_expires_at=datetime.now(UTC) + timedelta(hours=1),
+        scopes="https://www.googleapis.com/auth/gmail.readonly "
+        "https://www.googleapis.com/auth/gmail.send",
+    )
+    db.add(subscription)
+    db.commit()
+
+
+def test_gmail_send_route_sends_plain_text_message(oauth_context, monkeypatch):
+    db, settings, user = oauth_context
+    _connect_gmail(db, settings, user)
+    requests = []
+
+    class GmailResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"id": "sent-message", "threadId": "sent-thread"}
+
+    def fake_request(method, url, *, headers, params, json, timeout):
+        requests.append((method, url, headers, json))
+        return GmailResponse()
+
+    monkeypatch.setattr("app.connectors.gmail.httpx.request", fake_request)
+    client, access_token = _client(db, settings)
+
+    response = client.post(
+        "/api/v1/gmail/messages/send",
+        headers={"Authorization": f"Bearer {access_token}"},
+        json={"to": "recipient@example.com", "subject": "Hello", "body": "Message body"},
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {"id": "sent-message", "thread_id": "sent-thread"}
+    method, url, headers, payload = requests[0]
+    assert method == "POST"
+    assert url == "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    assert headers["Authorization"] == "Bearer gmail-access"
+    raw = payload["raw"]
+    decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+    sent = message_from_bytes(decoded, policy=default)
+    assert sent["To"] == "recipient@example.com"
+    assert sent["Subject"] == "Hello"
+    assert sent.get_content().strip() == "Message body"
+
+
+def test_gmail_messages_route_lists_with_search_and_pagination(oauth_context, monkeypatch):
+    db, settings, user = oauth_context
+    _connect_gmail(db, settings, user)
+    requests = []
+
+    class GmailResponse:
+        def __init__(self, value):
+            self.value = value
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.value
+
+    def fake_request(method, url, *, headers, params, json, timeout):
+        requests.append((method, url, headers, params))
+        if url.endswith("/messages"):
+            return GmailResponse(
+                {
+                    "messages": [{"id": "message-1", "threadId": "thread-1"}],
+                    "nextPageToken": "next-page",
+                    "resultSizeEstimate": 5,
+                }
+            )
+        if url.endswith("/messages/message-1"):
+            plain_text = base64.urlsafe_b64encode(b"Mail content").decode().rstrip("=")
+            html = base64.urlsafe_b64encode(b"<p>Mail content</p>").decode().rstrip("=")
+            return GmailResponse(
+                {
+                    "id": "message-1",
+                    "threadId": "thread-1",
+                    "payload": {
+                        "mimeType": "multipart/alternative",
+                        "headers": [
+                            {"name": "From", "value": "Sender Name <sender@example.com>"},
+                            {"name": "Subject", "value": "New message"},
+                        ],
+                        "parts": [
+                            {
+                                "mimeType": "text/plain",
+                                "body": {"data": plain_text},
+                            },
+                            {
+                                "mimeType": "text/html",
+                                "body": {"data": html},
+                            },
+                        ],
+                    },
+                }
+            )
+        raise AssertionError(f"Unexpected Gmail API URL: {url}")
+
+    monkeypatch.setattr("app.connectors.gmail.httpx.request", fake_request)
+    client, access_token = _client(db, settings)
+
+    response = client.get(
+        "/api/v1/gmail/messages",
+        headers={"Authorization": f"Bearer {access_token}"},
+        params={"query": "is:unread", "max_results": 10, "page_token": "previous-page"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "messages": [
+            {
+                "id": "message-1",
+                "thread_id": "thread-1",
+                "sender": "sender@example.com",
+                "subject": "New message",
+                "body": "Mail content",
+            }
+        ],
+        "next_page_token": "next-page",
+        "result_size_estimate": 5,
+    }
+    method, url, headers, params = requests[0]
+    assert method == "GET"
+    assert url == "https://gmail.googleapis.com/gmail/v1/users/me/messages"
+    assert headers["Authorization"] == "Bearer gmail-access"
+    assert params == {"maxResults": 10, "q": "is:unread", "pageToken": "previous-page"}
+    assert requests[1][0] == "GET"
+    assert requests[1][1] == "https://gmail.googleapis.com/gmail/v1/users/me/messages/message-1"
+    assert requests[1][3] == {"format": "full"}
+
+
+def test_gmail_routes_require_a_connected_account(oauth_context):
+    db, settings, _ = oauth_context
+    client, access_token = _client(db, settings)
+
+    response = client.post(
+        "/api/v1/gmail/messages/send",
+        headers={"Authorization": f"Bearer {access_token}"},
+        json={"to": "recipient@example.com", "subject": "Hello", "body": "Message body"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "service_not_connected"
+
+
+def test_gmail_send_route_rejects_invalid_recipient(oauth_context):
+    db, settings, _ = oauth_context
+    client, access_token = _client(db, settings)
+
+    response = client.post(
+        "/api/v1/gmail/messages/send",
+        headers={"Authorization": f"Bearer {access_token}"},
+        json={"to": "not-an-email", "subject": "Hello", "body": "Message body"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "validation_error"
 
 
 def test_oauth_callback_rejects_tampered_state(oauth_context):
