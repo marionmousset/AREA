@@ -1,12 +1,12 @@
 import uuid
-from typing import Any
 
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.connectors.gmail import list_messages
 from app.core.config import Settings
-from app.models import HookEvent, Workflow
+from app.engine.node import TriggerEvent
+from app.hooks.observer import observe
+from app.models import Workflow
 
 
 def observe_gmail_messages(
@@ -17,7 +17,7 @@ def observe_gmail_messages(
     *,
     query: str | None = None,
     max_results: int = 100,
-) -> list[dict[str, Any]]:
+) -> list[TriggerEvent]:
     """Return Gmail messages that have not been seen by this workflow.
 
     This function only records observed message IDs. It does not execute a workflow.
@@ -35,46 +35,22 @@ def observe_gmail_messages(
         max_results=max_results,
         page_token=None,
     )
-    messages = result["messages"]
+    events = [
+        TriggerEvent(
+            id=message["id"],
+            outputs={
+                "id": message["id"],
+                "thread_id": message["thread_id"],
+                "sender": message["sender"],
+                "subject": message["subject"],
+                "body": message["body"],
+            },
+        )
+        for message in result["messages"]
+    ]
     if not workflow.gmail_initialized:
-        if messages:
-            statement = (
-                insert(HookEvent)
-                .values(
-                    [
-                        {
-                            "workflow_id": workflow_id,
-                            "external_event_id": message["id"],
-                        }
-                        for message in messages
-                    ]
-                )
-                .on_conflict_do_nothing(
-                    index_elements=["workflow_id", "external_event_id"],
-                )
-            )
-            db.execute(statement)
+        observe(db, workflow_id, events)
         workflow.gmail_initialized = True
         return []
 
-    if not messages:
-        return []
-
-    statement = (
-        insert(HookEvent)
-        .values(
-            [
-                {
-                    "workflow_id": workflow_id,
-                    "external_event_id": message["id"],
-                }
-                for message in messages
-            ]
-        )
-        .on_conflict_do_nothing(
-            index_elements=["workflow_id", "external_event_id"],
-        )
-        .returning(HookEvent.external_event_id)
-    )
-    inserted_ids = set(db.execute(statement).scalars().all())
-    return [message for message in messages if message["id"] in inserted_ids]
+    return observe(db, workflow_id, events)

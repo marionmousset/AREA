@@ -1,4 +1,4 @@
-"""Poll enabled workflows and execute their Gmail or Calendar triggers."""
+"""Poll enabled workflows and execute their trigger actions."""
 
 import asyncio
 import logging
@@ -17,6 +17,7 @@ from app.engine.validation import validate_workflow
 from app.engine.workflow import WorkflowDefinition
 from app.hooks.calendar_observer import observe_calendar_events
 from app.hooks.gmail_observer import observe_gmail_messages
+from app.hooks.weather_observer import observe_weather
 from app.models.workflow import Workflow
 
 logger = logging.getLogger(__name__)
@@ -55,11 +56,19 @@ def _poll_workflow(
             query=params.query,
             max_results=100,
         )
+    elif trigger.type == "weather.temperature_above":
+        params = registry.get(trigger.type).validate(trigger.params)
+        outputs = observe_weather(
+            db,
+            workflow.id,
+            city=params.city,
+            threshold=params.threshold,
+        )
     else:
         return 0
 
-    for trigger_outputs in outputs:
-        asyncio.run(run_workflow(db, workflow, trigger_outputs, registry, settings))
+    for event in outputs:
+        asyncio.run(run_workflow(db, workflow, event.outputs, registry, settings))
     if not outputs:
         db.commit()
     return len(outputs)

@@ -1,6 +1,7 @@
 import uuid
 from types import SimpleNamespace
 
+from app.engine.node import TriggerEvent
 from app.engine.nodes import build_registry
 from app.hooks.poller import poll_once
 
@@ -65,7 +66,7 @@ def test_poll_once_dispatches_gmail_and_runs_each_new_message(monkeypatch):
         lambda db, user_id, workflow_id, settings, **kwargs: calls.append(
             ("observe", db, user_id, workflow_id, kwargs)
         )
-        or [{"id": "message-1"}],
+        or [TriggerEvent(id="message-1", outputs={"id": "message-1"})],
     )
 
     async def fake_run_workflow(db, workflow, outputs, registry, settings):
@@ -94,7 +95,7 @@ def test_poll_once_dispatches_calendar(monkeypatch):
     monkeypatch.setattr(
         "app.hooks.poller.observe_calendar_events",
         lambda db, user_id, workflow_id, settings, **kwargs: calls.append(kwargs)
-        or [{"id": "event-1"}],
+        or [TriggerEvent(id="event-1", outputs={"id": "event-1"})],
     )
 
     async def fake_run_workflow(db, workflow, outputs, registry, settings):
@@ -116,6 +117,40 @@ def test_poll_once_dispatches_calendar(monkeypatch):
             "max_results": 100,
         },
         {"id": "event-1"},
+    ]
+
+
+def test_poll_once_dispatches_weather(monkeypatch):
+    wf = workflow("weather.temperature_above", {"city": "Rennes", "threshold": 20})
+    db = FakeDB([wf])
+    calls = []
+
+    monkeypatch.setattr(
+        "app.hooks.poller.observe_weather",
+        lambda db, workflow_id, **kwargs: calls.append(kwargs)
+        or [
+            TriggerEvent(
+                id="Rennes-2026-12-12",
+                outputs={"city": "Rennes", "temperature": 25.0},
+            )
+        ],
+    )
+
+    async def fake_run_workflow(db, workflow, outputs, registry, settings):
+        calls.append(outputs)
+
+    monkeypatch.setattr("app.hooks.poller.run_workflow", fake_run_workflow)
+
+    triggered = poll_once(
+        session_factory=lambda: db,
+        registry=build_registry(),
+        settings=object(),
+    )
+
+    assert triggered == 1
+    assert calls == [
+        {"city": "Rennes", "threshold": 20.0},
+        {"city": "Rennes", "temperature": 25.0},
     ]
 
 
