@@ -17,7 +17,7 @@ from app.schemas.workflow import WorkflowCreate, WorkflowPatch, WorkflowResponse
 router = APIRouter(
     prefix="/workflows",
     tags=["workflows"],
-    responses=error_responses(401, 403, 404),
+    responses=error_responses(400, 401, 403, 404),
 )
 
 
