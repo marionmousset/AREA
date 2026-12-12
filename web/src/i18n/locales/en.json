@@ -1,6 +1,32 @@
 {
   "auth": {
+    "title": "Login",
+    "identifier": "Username or email",
+    "password": "Password",
+    "submit": "Log in",
+    "noAccount": "No account yet?",
+    "errors": {
+      "identifierRequired": "Username or email is required",
+      "passwordRequired": "Password is required"
+    },
+    "loginSuccess": {
+      "title": "You're logged in",
+      "message": "Welcome back to AREA.",
+      "goToWorkflows": "Go to my workflows"
+    },
+    "checkInbox": {
+      "title": "Check your inbox",
+      "message": "We sent you a confirmation link. Open it to activate your account.",
+      "messageWithEmail": "We sent a confirmation link to {{email}}. Open it to activate your account.",
+      "resendButton": "Resend email",
+      "resendCooldown": "Resend available in {{seconds}}s",
+      "resendSuccess": "If the account is awaiting confirmation, a new link will be sent.",
+      "errors": {
+        "emailRequired": "Enter your email to resend the link"
+      }
+    },
     "login": { "title": "Login" },
+    "resendLink": "Resend the confirmation email",
     "register": {
       "title": "Create an account",
       "username": "Username",
@@ -16,8 +42,15 @@
         "emailInvalid": "Enter a valid email address",
         "passwordRequired": "Password is required",
         "passwordTooShort": "Password must be at least 8 characters",
-        "passwordMismatch": "Passwords do not match"
+        "passwordMismatch": "Passwords do not match",
+        "accountExists": "An account with this username or email already exists.",
+        "invalidCredentials": "Invalid username/email or password.",
+        "emailNotConfirmed": "Please confirm your email before logging in."
       }
+    },
+    "oidc": {
+      "google": "Continue with Google",
+      "comingSoon": "Coming soon"
     }
   },
   "common": {

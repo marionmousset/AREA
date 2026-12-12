@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useRegister, asApiError } from '../hooks/useRegister'
+import FormError from '../components/FormError'
 
 interface FieldErrors {
   username?: string
@@ -60,10 +61,11 @@ export default function RegisterPage() {
       navigate('/check-inbox', { state: { email } })
     } catch (error) {
       const apiError = asApiError(error)
-      if (apiError?.details?.length) {
+      if (apiError?.code === 'account_already_exists') {
+        setFormError(t('auth.register.errors.accountExists'))
+      } else if (apiError?.details?.length) {
         const nextErrors: FieldErrors = {}
         for (const detail of apiError.details) {
-          // "body.email" -> "email"
           const field = detail.field.split('.').pop()
           if (field === 'username' || field === 'email' || field === 'password') {
             nextErrors[field] = detail.message
@@ -94,9 +96,7 @@ export default function RegisterPage() {
           aria-invalid={Boolean(fieldErrors.username)}
           aria-describedby={fieldErrors.username ? 'username-error' : undefined}
         />
-        {fieldErrors.username && (
-          <p id="username-error" role="alert">{fieldErrors.username}</p>
-        )}
+        {fieldErrors.username && <FormError id="username-error">{fieldErrors.username}</FormError>}
 
         <label htmlFor="email">{t('auth.register.email')}</label>
         <input
@@ -107,9 +107,7 @@ export default function RegisterPage() {
           aria-invalid={Boolean(fieldErrors.email)}
           aria-describedby={fieldErrors.email ? 'email-error' : undefined}
         />
-        {fieldErrors.email && (
-          <p id="email-error" role="alert">{fieldErrors.email}</p>
-        )}
+        {fieldErrors.email && <FormError id="email-error">{fieldErrors.email}</FormError>}
 
         <label htmlFor="password">{t('auth.register.password')}</label>
         <input
@@ -120,9 +118,7 @@ export default function RegisterPage() {
           aria-invalid={Boolean(fieldErrors.password)}
           aria-describedby={fieldErrors.password ? 'password-error' : undefined}
         />
-        {fieldErrors.password && (
-          <p id="password-error" role="alert">{fieldErrors.password}</p>
-        )}
+        {fieldErrors.password && <FormError id="password-error">{fieldErrors.password}</FormError>}
 
         <label htmlFor="confirmPassword">{t('auth.register.confirmPassword')}</label>
         <input
@@ -134,13 +130,19 @@ export default function RegisterPage() {
           aria-describedby={fieldErrors.confirmPassword ? 'confirm-password-error' : undefined}
         />
         {fieldErrors.confirmPassword && (
-          <p id="confirm-password-error" role="alert">{fieldErrors.confirmPassword}</p>
+          <FormError id="confirm-password-error">{fieldErrors.confirmPassword}</FormError>
         )}
 
         <button type="submit" disabled={registerMutation.isPending}>
           {registerMutation.isPending ? t('common.loading') : t('auth.register.submit')}
         </button>
       </form>
+      <div>
+        <button type="button" disabled aria-describedby="oidc-google-hint">
+          {t('auth.oidc.google')}
+        <p id="oidc-google-hint">{t('auth.oidc.comingSoon')}</p>
+        </button>
+      </div>
 
       <p>
         {t('auth.register.hasAccount')} <Link to="/login">{t('auth.login.title')}</Link>
@@ -148,3 +150,4 @@ export default function RegisterPage() {
     </>
   )
 }
+ //retirer disabled et ajouter un onClick quand le back aura add la route oidc

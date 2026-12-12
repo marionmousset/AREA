@@ -9,12 +9,20 @@ export async function registerUser(input: UserRegistration) {
     body: input,
   })
   if (error) throw error
-  return data // RegistrationResponse: { message }
+  return data
 }
 
 export async function resendConfirmation(email: string) {
   const { data, error } = await apiClient.POST('/api/v1/auth/resend-confirmation', {
     body: { email },
+  })
+  if (error) throw error
+  return data
+}
+
+export async function loginUser(input: { identifier: string; password: string }) {
+  const { data, error } = await apiClient.POST('/api/v1/auth/login', {
+    body: { ...input, client: 'web' },
   })
   if (error) throw error
   return data

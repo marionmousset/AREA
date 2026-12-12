@@ -1,6 +1,32 @@
 {
   "auth": {
+    "checkInbox": {
+      "title": "Vérifiez votre boîte mail",
+      "message": "Nous vous avons envoyé un lien de confirmation. Ouvrez-le pour activer votre compte.",
+      "messageWithEmail": "Nous avons envoyé un lien de confirmation à {{email}}. Ouvrez-le pour activer votre compte.",
+      "resendButton": "Renvoyer l'e-mail",
+      "resendCooldown": "Renvoi possible dans {{seconds}} s",
+      "resendSuccess": "Si le compte est en attente de confirmation, un nouveau lien sera envoyé.",
+      "errors": {
+        "emailRequired": "Saisissez votre e-mail pour renvoyer le lien"
+      }
+    },
+    "loginSuccess": {
+      "title": "Vous êtes connecté",
+      "message": "Bienvenue sur AREA.",
+      "goToWorkflows": "Accéder à mes workflows"
+    },
     "login": { "title": "Connexion" },
+    "resendLink": "Renvoyer l'e-mail de confirmation",
+      "title": "Connexion",
+      "identifier": "Nom d'utilisateur ou e-mail",
+      "password": "Mot de passe",
+      "submit": "Se connecter",
+      "noAccount": "Pas encore de compte ?",
+      "errors": {
+        "identifierRequired": "Le nom d'utilisateur ou l'e-mail est requis",
+        "passwordRequired": "Le mot de passe est requis"
+      },
     "register": {
       "title": "Créer un compte",
       "username": "Nom d'utilisateur",
@@ -16,8 +42,15 @@
         "emailInvalid": "Saisissez une adresse e-mail valide",
         "passwordRequired": "Le mot de passe est requis",
         "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
-        "passwordMismatch": "Les mots de passe ne correspondent pas"
+        "passwordMismatch": "Les mots de passe ne correspondent pas",
+        "accountExists": "Un compte avec ce nom d'utilisateur ou cet e-mail existe déjà.",
+        "invalidCredentials": "Nom d'utilisateur, e-mail ou mot de passe incorrect.",
+        "emailNotConfirmed": "Veuillez confirmer votre e-mail avant de vous connecter."
       }
+    },
+    "oidc": {
+      "google": "Continuer avec Google",
+      "comingSoon": "Bientôt disponible"
     }
   },
   "common": {
