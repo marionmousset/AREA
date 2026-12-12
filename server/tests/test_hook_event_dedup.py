@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -73,6 +74,9 @@ def test_gmail_observer_returns_only_inserted_messages(monkeypatch):
         def execute(self, statement):
             return FakeResult()
 
+        def get(self, model, object_id):
+            return SimpleNamespace(gmail_initialized=True)
+
     observed = observe_gmail_messages(
         FakeDB(),
         uuid.uuid4(),
@@ -96,6 +100,7 @@ def test_gmail_observer_returns_only_unseen_messages(db, monkeypatch):
             "body": "Body",
         }
     ]
+    wf.gmail_initialized = True
     monkeypatch.setattr(
         "app.hooks.gmail_observer.list_messages",
         lambda *args, **kwargs: {"messages": messages},
@@ -118,6 +123,76 @@ def test_gmail_observer_returns_only_unseen_messages(db, monkeypatch):
 
     assert observed == messages
     assert repeated == []
+
+
+def test_gmail_observer_initial_poll_marks_existing_messages_seen(monkeypatch):
+    workflow = SimpleNamespace(gmail_initialized=False)
+    messages = [
+        {
+            "id": f"message-{index}",
+            "thread_id": f"thread-{index}",
+            "sender": "sender@example.com",
+            "subject": f"Message {index}",
+            "body": "Body",
+        }
+        for index in range(100)
+    ]
+
+    class FakeResult:
+        def scalars(self):
+            return self
+
+        def all(self):
+            return ["message-new"]
+
+    class FakeDB:
+        def __init__(self):
+            self.execute_calls = 0
+
+        def get(self, model, object_id):
+            return workflow
+
+        def execute(self, statement):
+            self.execute_calls += 1
+            if self.execute_calls == 1:
+                return None
+            return FakeResult()
+
+    fake_db = FakeDB()
+    monkeypatch.setattr(
+        "app.hooks.gmail_observer.list_messages",
+        lambda *args, **kwargs: {"messages": messages},
+    )
+
+    observed = observe_gmail_messages(
+        fake_db,
+        uuid.uuid4(),
+        uuid.uuid4(),
+        object(),
+        query="in:inbox",
+    )
+
+    assert observed == []
+    assert workflow.gmail_initialized is True
+
+    new_message = {
+        "id": "message-new",
+        "thread_id": "thread-new",
+        "sender": "sender@example.com",
+        "subject": "New",
+        "body": "Body",
+    }
+    messages.append(new_message)
+
+    observed = observe_gmail_messages(
+        fake_db,
+        uuid.uuid4(),
+        uuid.uuid4(),
+        object(),
+        query="in:inbox",
+    )
+
+    assert observed == [new_message]
 
 
 def test_calendar_observer_returns_only_inserted_events(monkeypatch):

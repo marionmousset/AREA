@@ -60,6 +60,8 @@ def _poll_workflow(
 
     for trigger_outputs in outputs:
         asyncio.run(run_workflow(db, workflow, trigger_outputs, registry, settings))
+    if not outputs:
+        db.commit()
     return len(outputs)
 
 
