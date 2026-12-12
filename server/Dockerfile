@@ -16,5 +16,7 @@ RUN useradd --system --no-create-home appuser
 USER appuser
  
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Apply the database migrations, then start the API. Alembic does nothing if the
+# database is already up to date, so restarting the container is safe.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
  
