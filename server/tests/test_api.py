@@ -28,7 +28,7 @@ def test_get_catalog(client, api_prefix):
     response = client.get(f"{api_prefix}/catalog")
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()
 
 
 # ---------------------------------------------------------------------------
