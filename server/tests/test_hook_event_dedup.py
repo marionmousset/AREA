@@ -4,8 +4,10 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.engine.node import TriggerEvent
 from app.hooks.calendar_observer import observe_calendar_events
 from app.hooks.gmail_observer import observe_gmail_messages
+from app.hooks.weather_observer import observe_weather
 from app.models import HookEvent, User, Workflow
 
 
@@ -84,7 +86,18 @@ def test_gmail_observer_returns_only_inserted_messages(monkeypatch):
         object(),
     )
 
-    assert observed == [messages[1]]
+    assert observed == [
+        TriggerEvent(
+            id="message-2",
+            outputs={
+                "id": "message-2",
+                "thread_id": "thread-2",
+                "sender": "sender@example.com",
+                "subject": "Second",
+                "body": "Body",
+            },
+        )
+    ]
 
 
 def test_gmail_observer_returns_only_unseen_messages(db, monkeypatch):
@@ -121,7 +134,18 @@ def test_gmail_observer_returns_only_unseen_messages(db, monkeypatch):
         query="in:inbox",
     )
 
-    assert observed == messages
+    assert observed == [
+        TriggerEvent(
+            id="message-1",
+            outputs={
+                "id": "message-1",
+                "thread_id": "thread-1",
+                "sender": "sender@example.com",
+                "subject": "First",
+                "body": "Body",
+            },
+        )
+    ]
     assert repeated == []
 
 
@@ -154,8 +178,6 @@ def test_gmail_observer_initial_poll_marks_existing_messages_seen(monkeypatch):
 
         def execute(self, statement):
             self.execute_calls += 1
-            if self.execute_calls == 1:
-                return None
             return FakeResult()
 
     fake_db = FakeDB()
@@ -192,7 +214,18 @@ def test_gmail_observer_initial_poll_marks_existing_messages_seen(monkeypatch):
         query="in:inbox",
     )
 
-    assert observed == [new_message]
+    assert observed == [
+        TriggerEvent(
+            id="message-new",
+            outputs={
+                "id": "message-new",
+                "thread_id": "thread-new",
+                "sender": "sender@example.com",
+                "subject": "New",
+                "body": "Body",
+            },
+        )
+    ]
 
 
 def test_calendar_observer_returns_only_inserted_events(monkeypatch):
@@ -243,4 +276,39 @@ def test_calendar_observer_returns_only_inserted_events(monkeypatch):
         object(),
     )
 
-    assert observed == [events[1]]
+    assert observed == [TriggerEvent(id="event-2", outputs=events[1])]
+
+
+def test_weather_observer_returns_only_inserted_event(monkeypatch):
+    event = TriggerEvent(
+        id="Rennes-2026-12-12",
+        outputs={"city": "Rennes", "temperature": 25.0},
+    )
+
+    async def fake_execute(self, params, context):
+        return [event]
+
+    monkeypatch.setattr(
+        "app.hooks.weather_observer.TemperatureAbove.execute",
+        fake_execute,
+    )
+
+    class FakeResult:
+        def scalars(self):
+            return self
+
+        def all(self):
+            return [event.id]
+
+    class FakeDB:
+        def execute(self, statement):
+            return FakeResult()
+
+    observed = observe_weather(
+        FakeDB(),
+        uuid.uuid4(),
+        city="Rennes",
+        threshold=20,
+    )
+
+    assert observed == [event]
