@@ -20,14 +20,12 @@ export default function ServicesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  // Service whose detail sheet is open.
   const [selected, setSelected] = useState<Service | null>(null);
 
-  // Change de valeur à chaque « Réessayer » : relance l'effet.
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let cancelled = false; // évite de mettre à jour un écran déjà quitté
+    let cancelled = false;
 
     Promise.all([api.GET('/about.json'), api.GET('/api/v1/subscriptions')])
       .then(([about, subs]) => {
@@ -58,15 +56,13 @@ export default function ServicesScreen() {
   async function connect(serviceId: string) {
     setBusyId(serviceId);
     try {
-      // Le serveur renvoie l'URL de la page de connexion du fournisseur.
       const { data, error } = await api.GET('/api/v1/subscriptions/{service_id}/authorize', {
         params: { path: { service_id: serviceId }, query: { format: 'json' } },
       });
       if (error) throw error;
       const { url } = data as unknown as { url: string };
-      // Ouvre le navigateur ; il se ferme tout seul au retour sur mobile://services.
       await WebBrowser.openAuthSessionAsync(url, 'mobile://services');
-      setReloadKey((k) => k + 1); // recharge l'état des connexions
+      setReloadKey((k) => k + 1);
     } catch (e) {
       Alert.alert(t('error'), getErrorMessage(e, t));
     } finally {
