@@ -55,4 +55,12 @@ export const fr = {
     email_delivery_failed: "Impossible d'envoyer le mail de confirmation",
     validation_error: 'Vérifie les champs du formulaire',
   },
+  services: {
+    empty: 'Aucun service disponible',
+    noAuthNeeded: 'Aucune connexion nécessaire',
+    connected: 'Connecté',
+    notConnected: 'Non connecté',
+    connect: 'Connecter',
+    disconnect: 'Déconnecter',
+  },
 } as const;
