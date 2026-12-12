@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
@@ -139,3 +140,74 @@ def test_calendar_create_event_reaction_is_in_the_catalog():
         "description",
         "location",
     }
+class NewAction(Node):
+    """Node « ajouté plus tard » dans un service qui existe déjà (zeta)."""
+
+    type = "zeta.new_action"
+    kind = NodeKind.ACTION
+    service = "zeta"
+    description = "fake action"
+    Params = FakeParams
+    outputs = ("temperature",)
+
+    async def execute(self, params, context):
+        return {"temperature": 12}
+
+
+class NewServiceNewReaction(Node):
+    """Node « ajouté plus tard » d'un service qui n'existait pas encore (beta)."""
+
+    type = "beta.new_reaction"
+    kind = NodeKind.REACTION
+    service = "beta"
+    description = "fake reaction"
+    Params = FakeParams
+
+    async def execute(self, params, context):
+        return {}
+
+
+EXISTING = [FakeAction, FakeReaction]
+
+
+def about_dict(nodes: list[type[Node]]) -> dict:
+    """Le document /about.json construit pour ces nodes, en dict pour pouvoir le comparer."""
+
+    return build_about(build_registry(nodes)).model_dump()
+
+
+def without_node(about: dict, node_type: str) -> dict:
+    """Copie de `about` sans le node `node_type`, et sans son service s'il devient vide."""
+
+    services = []
+    for service in about["services"]:
+        actions = [n for n in service["actions"] if n["type"] != node_type]
+        reactions = [n for n in service["reactions"] if n["type"] != node_type]
+
+        if actions or reactions:
+            services.append({**service, "actions": actions, "reactions": reactions})
+
+    return {**about, "services": services}
+
+
+@pytest.mark.parametrize("new_node", [NewAction, NewServiceNewReaction])
+def test_new_node_only_adds_itself_to_about(new_node):
+    """ajouter un node à la liste suffit à le publier dans /about.json,
+    sans toucher au reste du document ni à son format."""
+
+    before = about_dict(EXISTING)
+    after = about_dict([*EXISTING, new_node])
+
+    # le format du document change pas
+    assert after["schema_version"] == before["schema_version"]
+
+    # tous les nodes du document « après », tous services confondus
+    nodes = [n for s in after["services"] for n in s["actions"] + s["reactions"]]
+
+    # le nouveau node apparaît, avec les mêmes champs que les autres
+    added = next(n for n in nodes if n["type"] == new_node.type)
+    assert added.keys() == nodes[0].keys()
+    assert added["outputs"] == list(new_node.outputs)
+
+    # sans lui, le document est exactement celui d'avant
+    assert without_node(after, new_node.type) == before

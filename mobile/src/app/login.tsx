@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, View, TextInput, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
-import { AuthError, useAuth } from '@/lib/auth/AuthContext';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { getErrorMessage } from '@/lib/errors';
 
 export default function Login() {
   const { t } = useTranslation();
@@ -27,13 +28,9 @@ export default function Login() {
         setError('');
         router.replace('/');
       })
-      .catch((err: AuthError) => {
+      .catch((err: unknown) => {
         setLoading(false);
-        if (err.code === 'INVALID_CREDENTIALS') {
-          setError(t('login.error'));
-        } else {
-          setError(err.message);
-        }
+        setError(getErrorMessage(err, t));
       });
   }
   return (
