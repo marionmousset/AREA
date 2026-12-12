@@ -84,5 +84,16 @@
       "confirm": "Supprimer",
       "cancel": "Annuler"
     }
-    }
+    },
+  "services": {
+    "connected": "Connecté",
+    "notConnected": "Non connecté",
+    "noConnectionNeeded": "Aucune connexion requise",
+    "connect": "Connecter",
+    "disconnect": "Déconnecter",
+    "counts": "{{actions}} actions · {{reactions}} réactions",
+    "connectSuccess": "{{service}} est maintenant connecté.",
+    "connectError": "Impossible de connecter {{service}}. Réessayez.",
+    "disconnectError": "Impossible de déconnecter {{service}}. Réessayez."
+  }
 }

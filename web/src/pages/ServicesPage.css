@@ -1,0 +1,73 @@
+.services-grid {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1rem;
+}
+
+.service-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    border: 1px solid #e2e2e2;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: #1a1a1a;
+}
+
+.service-card-title {
+    margin: 0;
+    font-size: 1.125rem;
+    text-transform: capitalize;
+}
+
+.service-card-meta {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #555;
+}
+
+.service-status {
+    align-self: flex-start;
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #eee;
+    color: #444;
+}
+
+.service-status--connected {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.service-card-action {
+    margin-top: auto;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.5rem;
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid #1d4ed8;
+    background: #1d4ed8;
+    color: #fff;
+}
+
+.service-card-action--secondary {
+    background: transparent;
+    color: #1d4ed8;
+}
+
+.service-card-action:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 2px;
+}
+.services-notice {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  background: #dcfce7;
+  color: #166534;
+}
