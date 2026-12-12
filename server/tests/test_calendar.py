@@ -2,13 +2,14 @@ import asyncio
 import uuid
 
 from app.connectors.calendar import create_event_with_access_token, list_events
-from app.connectors.calendar_nodes import (
+from app.engine.node import ExecutionContext
+from app.engine.nodes.calendar_nodes import (
+    MAX_EVENTS,
     CalendarCreateEvent,
     CalendarCreateEventParams,
     CalendarEventCreated,
     CalendarEventCreatedParams,
 )
-from app.engine.node import ExecutionContext
 
 
 def test_create_event_calls_google_calendar_and_extracts_event(monkeypatch):
@@ -90,7 +91,7 @@ def test_create_event_reaction_uses_execution_context_access_token(monkeypatch):
         }
 
     monkeypatch.setattr(
-        "app.connectors.calendar_nodes.create_event_with_access_token",
+        "app.engine.nodes.calendar_nodes.create_event_with_access_token",
         fake_create_event,
     )
 
@@ -154,7 +155,7 @@ def test_event_created_action_uses_execution_context_access_token(monkeypatch):
         }
 
     monkeypatch.setattr(
-        "app.connectors.calendar_nodes.list_events_with_access_token",
+        "app.engine.nodes.calendar_nodes.list_events_with_access_token",
         fake_list_events,
     )
 
@@ -165,9 +166,12 @@ def test_event_created_action_uses_execution_context_access_token(monkeypatch):
         )
     )
 
-    assert calls == [("calendar-access", "work", "planning", 1, None)]
-    assert result["id"] == "event-1"
-    assert result["summary"] == "Planning"
+    assert calls == [("calendar-access", "work", "planning", MAX_EVENTS, None)]
+    # un événement trouvé donc une boîte, identifiée par l'id de l'événement
+    assert len(result) == 1
+    assert result[0].id == "event-1"
+    assert result[0].outputs["summary"] == "Planning"
+    assert set(result[0].outputs) == set(CalendarEventCreated.outputs)
 
 
 def test_list_events_calls_google_calendar_and_extracts_event(monkeypatch):
@@ -246,3 +250,24 @@ def test_list_events_calls_google_calendar_and_extracts_event(monkeypatch):
         "updatedMin": "2026-12-11T15:00:00Z",
     }
     assert timeout == 10
+
+
+def test_event_created_without_event_returns_empty_list(monkeypatch):
+    """Aucun événement : liste vide"""
+
+    def fake_list_events(access_token, *, calendar_id, query, max_results, page_token):
+        return {"events": []}
+
+    monkeypatch.setattr(
+        "app.engine.nodes.calendar_nodes.list_events_with_access_token",
+        fake_list_events,
+    )
+
+    result = asyncio.run(
+        CalendarEventCreated().execute(
+            CalendarEventCreatedParams(),
+            ExecutionContext(access_token="calendar-access"),
+        )
+    )
+
+    assert result == []
