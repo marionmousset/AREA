@@ -78,8 +78,8 @@ class SendEmail(Node):
 | `service` | Service the node belongs to | Must exist in the `services` table |
 | `description` | Sentence shown to users in the catalog | Short, user-facing |
 | `Params` | Pydantic model of what the user configures | Validates the workflow on save; becomes the JSON Schema of the client form in `/about.json` |
-| `outputs` | Keys the node publishes, usable as `{{ <node>.<key> }}` | `execute` must return exactly these keys; `()` if nothing |
-| `execute` | Does the actual work | Receives final params (references already replaced) and an `ExecutionContext` |
+| `outputs` | Keys the node publishes, usable as `{{ <node>.<key> }}` | Reaction: `execute` returns exactly these keys. Action: each event's `outputs` has exactly these keys. `()` if nothing |
+| `execute` | Does the actual work | Receives final params (references already replaced) and an `ExecutionContext`. Returns a dict (reaction) or a list of `TriggerEvent` (action), see below |
 
 ### `ExecutionContext`
 
@@ -91,6 +91,41 @@ What the executor gives the node besides its params:
 
 A node never touches the database: everything it needs is in `params` and
 `context`. This keeps nodes small and testable with fake values.
+
+### What an action returns
+
+An action is polled regularly and often has nothing to report. Its `execute`
+returns a **list of `TriggerEvent`** (`server/app/engine/node.py`):
+
+```python
+[]                                                              # nothing new
+[TriggerEvent(id="msg_123", outputs={"subject": "Hello", ...})]  # one event
+```
+
+- `[]` when nothing happened, **never `None`**.
+- One `TriggerEvent` per thing detected (e.g. 3 new emails → 3 events, 3 runs).
+- `id`: unique id of the event at the service (email id, reading date...). It is
+  stored in `hook_events`: the same `id` never starts two runs for a workflow.
+  Choose it to set how often the action can fire: the weather action uses
+  `<city>-<date>`, so it fires at most once a day per city.
+- `outputs`: the values published for the next nodes, with every key of the
+  action's `outputs`.
+
+A reaction always returns a plain dict, keyed by its `outputs`.
+
+### What a reaction returns
+
+A reaction runs once per run and always acts on its service, so it always has
+values to publish. Its `execute` returns a **plain dict**, keyed by its `outputs`:
+
+```python
+{"message_id": "msg_456"}   # gmail.send_email
+```
+
+- Every key of `outputs`, nothing more. `{}` if `outputs` is `()`.
+- When a value is empty, return `""`, never `None` (see "References at run time").
+- If the reaction fails (API error, invalid data), it **raises**: the run stops
+  and is marked `failed`. It never returns `None` or an empty dict to signal an error.
 
 ## Life of a node
 
