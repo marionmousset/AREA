@@ -1,0 +1,25 @@
+{
+  "feature": "SEC-AUTH",
+  "claim": "Le login resiste a une attaque par brute-force (rate-limit / lockout).",
+  "scenario": {
+    "target": "http://localhost:8080/api/v1/auth/login",
+    "account": "<test-account>",
+    "client": "mobile",
+    "attempts": 19,
+    "concurrency": 20
+  },
+  "observed": {
+    "duration_s": 1.02,
+    "requests_per_s": 18.6,
+    "status_code_distribution": {
+      "200": 1,
+      "401": 18
+    },
+    "avg_response_ms": 905.5,
+    "blocked_attempts": 0,
+    "first_block_at_attempt": null,
+    "login_success_detected": true
+  },
+  "timestamp_utc": "2026-12-12T15:22:05Z",
+  "note": "Mots de passe exclus de la preuve (sanitisation, cf. security_evidence.pdf)."
+}
