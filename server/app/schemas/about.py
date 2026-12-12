@@ -14,6 +14,7 @@ class NodeDescription(BaseModel):
 
 class ServiceDescription(BaseModel):
     id: str
+    oauth: bool
     actions: list[NodeDescription]
     reactions: list[NodeDescription]
 
