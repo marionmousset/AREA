@@ -55,6 +55,21 @@ services:
       retries: 5
       start_period: 10s
 
+  poller:
+    build: ./server
+    restart: unless-stopped
+    command: ["python", "-m", "app.hooks.poller"]
+    environment:
+      AREA_DATABASE_URL: postgresql+psycopg://${DB_APP_USER}:${DB_APP_PASSWORD}@db:5432/${POSTGRES_DB}
+      AREA_ENVIRONMENT: ${AREA_ENVIRONMENT:-dev}
+      AREA_SECRET_KEY: ${AREA_SECRET_KEY:?set AREA_SECRET_KEY in .env}
+      AREA_POLL_INTERVAL_SECONDS: ${AREA_POLL_INTERVAL_SECONDS:-30}
+      AREA_GOOGLE__CLIENT_ID: ${AREA_GOOGLE__CLIENT_ID:-}
+      AREA_GOOGLE__CLIENT_SECRET: ${AREA_GOOGLE__CLIENT_SECRET:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
  # mobile:
  #   build: ./mobile
  #    Builds the APK, copies it into the apk volume

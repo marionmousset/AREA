@@ -70,6 +70,77 @@ def test_about_json_endpoint_serves_the_registry():
     assert body["services"][0]["actions"][0]["type"] == "zeta.action"
 
 
+def test_gmail_new_email_action_is_in_the_catalog():
+    app = create_app()
+
+    response = TestClient(app).get("/about.json")
+
+    assert response.status_code == 200
+    gmail = next(service for service in response.json()["services"] if service["id"] == "gmail")
+    action = next(node for node in gmail["actions"] if node["type"] == "gmail.newemail")
+    assert action["outputs"] == ["id", "thread_id", "sender", "subject", "body"]
+    assert action["params"]["properties"]["query"]["default"] == "in:inbox"
+
+
+def test_gmail_send_email_reaction_is_in_the_catalog():
+    app = create_app()
+
+    response = TestClient(app).get("/about.json")
+
+    assert response.status_code == 200
+    gmail = next(service for service in response.json()["services"] if service["id"] == "gmail")
+    reaction = next(node for node in gmail["reactions"] if node["type"] == "gmail.send_email")
+    assert reaction["outputs"] == ["message_id"]
+    assert set(reaction["params"]["properties"]) == {"to", "subject", "body"}
+
+
+def test_calendar_event_created_action_is_in_the_catalog():
+    app = create_app()
+
+    response = TestClient(app).get("/about.json")
+
+    assert response.status_code == 200
+    calendar = next(
+        service for service in response.json()["services"] if service["id"] == "calendar"
+    )
+    action = next(
+        node for node in calendar["actions"] if node["type"] == "calendar.event_created"
+    )
+    assert action["outputs"] == [
+        "id",
+        "summary",
+        "description",
+        "location",
+        "html_link",
+        "start",
+        "end",
+        "created",
+        "updated",
+    ]
+    assert action["params"]["properties"]["calendar_id"]["default"] == "primary"
+
+
+def test_calendar_create_event_reaction_is_in_the_catalog():
+    app = create_app()
+
+    response = TestClient(app).get("/about.json")
+
+    assert response.status_code == 200
+    calendar = next(
+        service for service in response.json()["services"] if service["id"] == "calendar"
+    )
+    reaction = next(
+        node for node in calendar["reactions"] if node["type"] == "calendar.create_event"
+    )
+    assert reaction["outputs"] == ["event_id", "html_link"]
+    assert set(reaction["params"]["properties"]) == {
+        "calendar_id",
+        "summary",
+        "start",
+        "end",
+        "description",
+        "location",
+    }
 class NewAction(Node):
     """Node « ajouté plus tard » dans un service qui existe déjà (zeta)."""
 

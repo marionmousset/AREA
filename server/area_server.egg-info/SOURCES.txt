@@ -10,11 +10,16 @@ app/api/v1/__init__.py
 app/api/v1/admin.py
 app/api/v1/auth.py
 app/api/v1/catalog.py
+app/api/v1/gmail.py
 app/api/v1/health.py
 app/api/v1/router.py
 app/api/v1/subscriptions.py
 app/api/v1/workflows.py
 app/connectors/__init__.py
+app/connectors/calendar.py
+app/connectors/calendar_nodes.py
+app/connectors/gmail.py
+app/connectors/gmail_nodes.py
 app/connectors/oauth.py
 app/core/__init__.py
 app/core/config.py
@@ -29,10 +34,16 @@ app/engine/__init__.py
 app/engine/node.py
 app/engine/references.py
 app/engine/registry.py
+<<<<<<< HEAD
+app/engine/resolver.py
+=======
+>>>>>>> 24f9e616ba5f02deaee5935d62e5317c1bacf578
 app/engine/validation.py
 app/engine/workflow.py
 app/engine/nodes/__init__.py
 app/hooks/__init__.py
+app/hooks/calendar_observer.py
+app/hooks/gmail_observer.py
 app/hooks/oauth_tokens.py
 app/models/__init__.py
 app/models/base.py
@@ -47,6 +58,7 @@ app/schemas/__init__.py
 app/schemas/about.py
 app/schemas/auth.py
 app/schemas/errors.py
+app/schemas/gmail.py
 app/schemas/subscription.py
 area_server.egg-info/PKG-INFO
 area_server.egg-info/SOURCES.txt
@@ -57,14 +69,17 @@ tests/test_about.py
 tests/test_admin.py
 tests/test_api.py
 tests/test_auth.py
+tests/test_calendar.py
 tests/test_catalog.py
 tests/test_contract.py
 tests/test_errors.py
+tests/test_gmail_nodes.py
 tests/test_health.py
 tests/test_hook_event_dedup.py
 tests/test_logs.py
 tests/test_main.py
 tests/test_oauth_subscriptions.py
 tests/test_registry.py
+tests/test_resolver.py
 tests/test_seed.py
 tests/test_workflow_validation.py
