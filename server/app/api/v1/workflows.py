@@ -10,8 +10,9 @@ from app.core.errors import AppError
 from app.engine.registry import NodeRegistry
 from app.engine.validation import WorkflowValidationError, validate_workflow
 from app.engine.workflow import WorkflowDefinition
-from app.models import Workflow
+from app.models import Run, Workflow
 from app.schemas.errors import error_responses
+from app.schemas.run import RunResponse
 from app.schemas.workflow import WorkflowCreate, WorkflowPatch, WorkflowResponse
 
 router = APIRouter(
@@ -54,6 +55,22 @@ def _get_workflow(db: Session, user_id: UUID, workflow_id: UUID) -> Workflow:
     return workflow
 
 
+def _get_run(db: Session, workflow_id: UUID, run_id: UUID) -> Run:
+    run = db.scalar(
+        select(Run).where(
+            Run.id == run_id,
+            Run.workflow_id == workflow_id,
+        )
+    )
+    if run is None:
+        raise AppError(
+            status.HTTP_404_NOT_FOUND,
+            "run_not_found",
+            f"Run {run_id} does not exist for workflow {workflow_id}.",
+        )
+    return run
+
+
 @router.post("", response_model=WorkflowResponse, status_code=status.HTTP_201_CREATED)
 def create_workflow(
     payload: WorkflowCreate,
@@ -91,6 +108,33 @@ def get_workflow(
 ) -> WorkflowResponse:
     workflow = _get_workflow(db, user.id, workflow_id)
     return WorkflowResponse.model_validate(workflow)
+
+
+@router.get("/{workflow_id}/runs", response_model=list[RunResponse])
+def list_workflow_runs(
+    workflow_id: UUID,
+    user: CurrentUserDep,
+    db: DbDep,
+) -> list[RunResponse]:
+    _get_workflow(db, user.id, workflow_id)
+    runs = db.scalars(
+        select(Run)
+        .where(Run.workflow_id == workflow_id)
+        .order_by(Run.started_at.desc())
+    ).all()
+    return [RunResponse.model_validate(run) for run in runs]
+
+
+@router.get("/{workflow_id}/runs/{run_id}", response_model=RunResponse)
+def get_workflow_run(
+    workflow_id: UUID,
+    run_id: UUID,
+    user: CurrentUserDep,
+    db: DbDep,
+) -> RunResponse:
+    _get_workflow(db, user.id, workflow_id)
+    run = _get_run(db, workflow_id, run_id)
+    return RunResponse.model_validate(run)
 
 
 @router.patch("/{workflow_id}", response_model=WorkflowResponse)
