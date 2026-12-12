@@ -21,6 +21,17 @@ class ExecutionContext:
     access_token: str
 
 
+@dataclass(frozen=True)
+class TriggerEvent:
+    """Un événement détecté par une action : ce qui déclenche un run du workflow."""
+
+    # identifiant unique de l'événement chez le service
+    # enregistré dans hook_events pour ne jamais lancer deux runs pour le même événement
+    id: str
+    # valeurs publiées pour les nodes suivants, clés = `outputs` de l'action
+    outputs: dict[str, Any]
+
+
 class Node(ABC):
     """Base class of every node type. A node is one step of a workflow.
 
@@ -34,7 +45,7 @@ class Node(ABC):
         Params: Pydantic model of the parameters the user configures for this node.
             Used to validate a workflow when it is saved and to generate the client form.
         outputs: Keys this node publishes for the next nodes, usable as {{ trigger.<key> }}.
-            `execute` must return exactly these keys.
+            Returned by `execute` (reaction) or in each event's `outputs` (action).
     """
 
     type: ClassVar[str]
@@ -49,5 +60,11 @@ class Node(ABC):
         return cls.Params.model_validate(params)
 
     @abstractmethod
-    async def execute(self, params: BaseModel, context: ExecutionContext) -> dict[str, Any]:
-        """Run the node and return the published values, keyed by `outputs`."""
+    async def execute(
+        self, params: BaseModel, context: ExecutionContext
+    ) -> dict[str, Any] | list[TriggerEvent]:
+        """Run the node.
+        - Reaction: do the action and return its published values, keyed by `outputs`.
+        - Action: return the events detected since the last poll, [] if nothing new (NOT NONE).
+            Each event's `outputs` is keyed by `outputs`.
+        """

@@ -1,11 +1,12 @@
 from pydantic import BaseModel, Field
 
 from app.connectors.calendar import (
-    CalendarAPIError,
     create_event_with_access_token,
     list_events_with_access_token,
 )
-from app.engine.node import ExecutionContext, Node, NodeKind
+from app.engine.node import ExecutionContext, Node, NodeKind, TriggerEvent
+
+MAX_EVENTS = 100
 
 
 class CalendarEventCreatedParams(BaseModel):
@@ -35,7 +36,7 @@ class CalendarEventCreated(Node):
         self,
         params: BaseModel,
         context: ExecutionContext,
-    ) -> dict[str, str]:
+    ) -> list[TriggerEvent]:
         if not isinstance(params, CalendarEventCreatedParams):
             raise TypeError("CalendarEventCreated requires CalendarEventCreatedParams.")
 
@@ -43,17 +44,24 @@ class CalendarEventCreated(Node):
             context.access_token,
             calendar_id=params.calendar_id,
             query=params.query,
-            max_results=1,
+            max_results=MAX_EVENTS,
             page_token=None,
         )
-        events = result["events"]
-        if not events:
-            raise CalendarAPIError(
-                404,
-                "calendar_no_event",
-                "No Calendar event matched the query.",
+
+        # une boîte par événement trouvé
+        # aucun événement donc la boucle ne tourne pas donc []
+        events = []
+        for event in result["events"]:
+            events.append(
+                TriggerEvent(
+                    # id de l'événement chez Google
+                    id=event["id"],
+                    # le dict de l'événement a déjà exactement les clés de `outputs`
+                    outputs=event,
+                )
             )
-        return events[0]
+        return events
+
 
 class CalendarCreateEventParams(BaseModel):
     calendar_id: str = Field(default="primary", min_length=1, max_length=255)
