@@ -9,7 +9,7 @@
     "openapi-fetch": "^0.13.0"
   },
   "devDependencies": {
-    "openapi-typescript": "^7.0.0"
+    "openapi-typescript": "^7.13.0"
   },
   "scripts": {
     "generate": "openapi-typescript http://localhost:8080/openapi.json -o schema.d.ts"
