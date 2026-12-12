@@ -1,0 +1,9 @@
+.form-error {
+  color: #b00020;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+input[aria-invalid='true'] {
+  border: 1px solid #b00020;
+}
