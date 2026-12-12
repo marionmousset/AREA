@@ -10,6 +10,7 @@ from app.connectors.oauth import (
     OAuthFlowError,
     authorization_url,
     complete_authorization,
+    oauth_client_from_state,
 )
 from app.core.errors import AppError
 from app.models import Subscription
@@ -57,9 +58,10 @@ def authorize_service(
     db: DbDep,
     settings: SettingsDep,
     format: Literal["json"] | None = None,
+    client: Literal["web", "mobile"] = "mobile",
 ) -> RedirectResponse | JSONResponse:
     try:
-        url = authorization_url(db, user, service_id, settings)
+        url = authorization_url(db, user, service_id, settings, client)
     except OAuthFlowError as exc:
         _raise_api_error(exc)
     if format == "json":
@@ -95,12 +97,15 @@ def oauth_callback(
         )
     try:
         subscription = complete_authorization(db, service_id, code, state, settings)
+        oauth_client = oauth_client_from_state(state, service_id, settings)
     except OAuthFlowError as exc:
         _raise_api_error(exc)
-    return RedirectResponse(
-        f"mobile://services?{urlencode({'connected': subscription.service_id})}",
-        status_code=status.HTTP_302_FOUND,
-    )
+    query = urlencode({"connected": subscription.service_id})
+    if oauth_client == "web":
+        location = f"{str(settings.web_url).rstrip('/')}/services?{query}"
+    else:
+        location = f"mobile://services?{query}"
+    return RedirectResponse(location, status_code=status.HTTP_302_FOUND)
 
 
 @router.delete(

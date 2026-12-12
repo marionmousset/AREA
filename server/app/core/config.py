@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     secret_key: SecretStr  # signature JWT : obligatoire, pas de défaut
     access_token_expire_minutes: int = 30
     public_api_url: AnyHttpUrl = "http://localhost:8000"
+    web_url: AnyHttpUrl = "http://localhost:5173"
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_username: str | None = None
