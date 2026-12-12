@@ -17,6 +17,7 @@ class FakeDB:
     def __init__(self, workflows):
         self.workflows = workflows
         self.rollback_calls = 0
+        self.commit_calls = 0
 
     def __enter__(self):
         return self
@@ -29,6 +30,9 @@ class FakeDB:
 
     def rollback(self):
         self.rollback_calls += 1
+
+    def commit(self):
+        self.commit_calls += 1
 
 
 def workflow(trigger_type, params):
@@ -137,4 +141,5 @@ def test_poll_once_keeps_polling_after_one_workflow_fails(monkeypatch):
 
     assert triggered == 0
     assert db.rollback_calls == 1
+    assert db.commit_calls == 1
     assert observed_queries == ["from:sender@example.com"]
