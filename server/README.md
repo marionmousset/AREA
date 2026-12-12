@@ -77,6 +77,15 @@ includes the overall `status` and a status for each dependency (for example,
 
 Authenticated clients can list and disconnect subscriptions at `/api/v1/subscriptions`, and start an OAuth2 authorization at `/api/v1/subscriptions/{service_id}/authorize`. Google Calendar uses the `calendar` service id and requests permission to read and manage events; Gmail uses `gmail` and requests permission to read and send messages. Both use the same Google OAuth client but separate subscriptions and scopes. The callback stores only provider-granted scopes and encrypted tokens. Gmail messages can be listed at `GET /api/v1/gmail/messages` (Gmail search syntax is accepted in the optional `query` parameter, with pagination); each result includes its sender address, subject, and plain-text body (HTML body when no plain-text part exists). Messages can be sent at `POST /api/v1/gmail/messages/send` using `{ "to": "...", "subject": "...", "body": "..." }`. These routes require an authenticated AREA user with Gmail connected. Hooks should obtain delegated credentials through `app.hooks.oauth_tokens.get_hook_access_token`; it refreshes credentials close to expiry and the caller commits the database transaction. Keep `AREA_SECRET_KEY` stable: it also encrypts stored provider tokens.
 
+Authenticated clients can create, list, retrieve, patch and delete their workflows at
+`/api/v1/workflows`. Creation and patching validate the workflow structure, node types,
+parameters and references before storing the definition. A workflow is always scoped to
+the authenticated user.
+
+`GET /api/v1/catalog` returns the services, actions and reactions from the server's
+node registry. Each node includes its JSON Schema parameters and publishable outputs;
+OAuth-backed services are marked with `requires_oauth`.
+
 Docker Compose runs a separate `poller` service. It reads enabled workflows every
 `AREA_POLL_INTERVAL_SECONDS`, dispatches Gmail and Calendar triggers to their observers,
 and calls `run_workflow` for each event that has not already been seen by that workflow.

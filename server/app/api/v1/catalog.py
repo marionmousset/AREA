@@ -1,6 +1,12 @@
+from typing import Any
+
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from app.api.deps import RegistryDep, SettingsDep
+from app.core.config import Settings
+from app.engine.node import NodeKind
+from app.engine.registry import NodeRegistry
 from app.schemas.errors import error_responses
 
 router = APIRouter(
@@ -13,8 +19,8 @@ router = APIRouter(
 class ActionDescriptor(BaseModel):
     id: str
     description: str
-    params: dict  # JSON Schema of the parameters
-    outputs: list[str]  # publishable keys: {{ trigger.subject }}
+    params: dict[str, Any]
+    outputs: list[str]
 
 
 class ServiceDescriptor(BaseModel):
@@ -25,8 +31,37 @@ class ServiceDescriptor(BaseModel):
     reactions: list[ActionDescriptor]
 
 
+def build_catalog(registry: NodeRegistry, settings: Settings) -> list[ServiceDescriptor]:
+    services: dict[str, ServiceDescriptor] = {}
+
+    for node in registry.all():
+        service = services.setdefault(
+            node.service,
+            ServiceDescriptor(
+                id=node.service,
+                name=node.service,
+                requires_oauth=settings.oauth_provider(node.service) is not None,
+                actions=[],
+                reactions=[],
+            ),
+        )
+        description = ActionDescriptor(
+            id=node.type,
+            description=node.description,
+            params=node.Params.model_json_schema(),
+            outputs=list(node.outputs),
+        )
+        if node.kind is NodeKind.ACTION:
+            service.actions.append(description)
+        else:
+            service.reactions.append(description)
+
+    return sorted(services.values(), key=lambda service: service.id)
+
+
 @router.get("", response_model=list[ServiceDescriptor])
-async def get_catalog() -> list[ServiceDescriptor]:
-    # Later: built from the connector registry (app/connectors), never hard-coded here,
-    # otherwise clients and server diverge.
-    return []
+async def get_catalog(
+    registry: RegistryDep,
+    settings: SettingsDep,
+) -> list[ServiceDescriptor]:
+    return build_catalog(registry, settings)

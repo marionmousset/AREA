@@ -75,4 +75,4 @@ def test_health_and_catalog(client, monkeypatch):
         "status": "ok",
         "dependencies": {"database": "ok", "smtp": "not_configured"},
     }
-    assert client.get("/api/v1/catalog").json() == []
+    assert client.get("/api/v1/catalog").json()
