@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from app.api.about import build_about
+from app.core.config import get_settings
 from app.engine.node import Node, NodeKind
 from app.engine.nodes import build_registry
 from app.main import create_app
@@ -39,7 +40,7 @@ class FakeReaction(Node):
 def test_nodes_are_grouped_by_service_and_kind():
     """Actions and reactions land in their service, services sorted by id."""
 
-    about = build_about(build_registry([FakeAction, FakeReaction]))
+    about = build_about(build_registry([FakeAction, FakeReaction]), get_settings())
     assert [s.id for s in about.services] == ["alpha", "zeta"]
     alpha, zeta = about.services
     assert [n.type for n in alpha.reactions] == ["alpha.reaction"]
@@ -50,7 +51,7 @@ def test_nodes_are_grouped_by_service_and_kind():
 def test_node_params_are_described_as_json_schema():
     """Clients get each node's params as JSON Schema and its published keys."""
 
-    about = build_about(build_registry([FakeAction]))
+    about = build_about(build_registry([FakeAction]), get_settings())
     action = about.services[0].actions[0]
     assert action.params["required"] == ["city"]
     assert action.params["properties"]["city"]["type"] == "string"
@@ -173,7 +174,7 @@ EXISTING = [FakeAction, FakeReaction]
 def about_dict(nodes: list[type[Node]]) -> dict:
     """Le document /about.json construit pour ces nodes, en dict pour pouvoir le comparer."""
 
-    return build_about(build_registry(nodes)).model_dump()
+    return build_about(build_registry(nodes), get_settings()).model_dump()
 
 
 def without_node(about: dict, node_type: str) -> dict:
@@ -211,3 +212,24 @@ def test_new_node_only_adds_itself_to_about(new_node):
 
     # sans lui, le document est exactement celui d'avant
     assert without_node(after, new_node.type) == before
+
+
+class GmailAction(Node):
+    """Node d'un service qui a un fournisseur OAuth dans la config (Google)."""
+
+    type = "gmail.fake_action"
+    kind = NodeKind.ACTION
+    service = "gmail"
+    description = "A fake Gmail action."
+    Params = FakeParams
+
+    async def execute(self, params, context):
+        return {}
+
+
+def test_services_say_if_they_use_oauth():
+    """oauth vaut true pour un service connu de la config OAuth, false sinon."""
+
+    about = build_about(build_registry([GmailAction, FakeAction]), get_settings())
+    oauth = {service.id: service.oauth for service in about.services}
+    assert oauth == {"gmail": True, "zeta": False}
