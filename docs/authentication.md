@@ -68,3 +68,8 @@ matching callback URI built from `AREA_PUBLIC_API_URL` and
 `AREA_<PROVIDER>__REDIRECT_URI` when a provider has a single service. Tokens are encrypted at rest using a key derived
 from `AREA_SECRET_KEY`. Hooks use `app.hooks.oauth_tokens.get_hook_access_token`,
 which refreshes expiring credentials before returning them.
+
+The authorization endpoint accepts `client=web` or `client=mobile`. The default is
+`mobile` for compatibility. A web authorization redirects to
+`AREA_WEB_URL/services?connected=<service>` after the callback; a mobile authorization
+redirects to `mobile://services?connected=<service>`.

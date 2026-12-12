@@ -1,9 +1,11 @@
 import base64
+import uuid
 from datetime import UTC, datetime, timedelta
 from email import message_from_bytes
 from email.policy import default
 from urllib.parse import parse_qs, urlparse
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
@@ -11,7 +13,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_db
-from app.connectors.oauth import OAuthFlowError, get_valid_access_token
+from app.connectors.oauth import (
+    OAUTH_STATE_ISSUER,
+    OAUTH_STATE_PURPOSE,
+    OAuthFlowError,
+    get_valid_access_token,
+    oauth_client_from_state,
+)
 from app.core.config import OAuthProvider, Settings, get_settings
 from app.core.security import create_access_token
 from app.core.token_encryption import decrypt_token, encrypt_token
@@ -87,7 +95,19 @@ def test_oauth_environment_credentials_preserve_provider_endpoints(monkeypatch):
     )
 
 
-def test_authorize_callback_stores_encrypted_tokens(oauth_context, monkeypatch):
+@pytest.mark.parametrize(
+    ("oauth_client", "expected_location"),
+    [
+        ("mobile", "mobile://services?connected=calendar"),
+        ("web", "http://localhost:5173/services?connected=calendar"),
+    ],
+)
+def test_authorize_callback_stores_encrypted_tokens(
+    oauth_context,
+    monkeypatch,
+    oauth_client,
+    expected_location,
+):
     db, settings, user = oauth_context
 
     class TokenResponse:
@@ -114,6 +134,7 @@ def test_authorize_callback_stores_encrypted_tokens(oauth_context, monkeypatch):
     with client:
         authorization = client.get(
             "/api/v1/subscriptions/calendar/authorize",
+            params={"client": oauth_client},
             headers={"Authorization": f"Bearer {access_token}"},
             follow_redirects=False,
         )
@@ -138,7 +159,7 @@ def test_authorize_callback_stores_encrypted_tokens(oauth_context, monkeypatch):
 
     assert authorization.status_code == 302
     assert callback.status_code == 302
-    assert callback.headers["location"] == "mobile://services?connected=calendar"
+    assert callback.headers["location"] == expected_location
     assert authorization_params["scope"] == ["https://www.googleapis.com/auth/calendar.events"]
     assert authorization_params["access_type"] == ["offline"]
     assert authorization_params["redirect_uri"] == [
@@ -163,13 +184,14 @@ def test_authorize_returns_json_url(oauth_context):
     with client:
         response = client.get(
             "/api/v1/subscriptions/calendar/authorize",
-            params={"format": "json"},
+            params={"format": "json", "client": "web"},
             headers={"Authorization": f"Bearer {access_token}"},
         )
 
     assert response.status_code == 200
     assert response.json()["url"].startswith("https://accounts.example/authorize?")
-    assert parse_qs(urlparse(response.json()["url"]).query)["state"]
+    state = parse_qs(urlparse(response.json()["url"]).query)["state"][0]
+    assert oauth_client_from_state(state, "calendar", settings) == "web"
 
 
 def test_gmail_authorization_uses_gmail_readonly_scope(oauth_context):
@@ -377,6 +399,26 @@ def test_oauth_callback_rejects_tampered_state(oauth_context):
 
     assert response.status_code == 400
     assert response.json()["code"] == "invalid_oauth_state"
+
+
+def test_legacy_oauth_state_defaults_to_mobile(oauth_context):
+    _, settings, user = oauth_context
+    now = datetime.now(UTC)
+    state = jwt.encode(
+        {
+            "sub": str(user.id),
+            "service": "calendar",
+            "purpose": OAUTH_STATE_PURPOSE,
+            "iat": now,
+            "exp": now + timedelta(minutes=10),
+            "iss": OAUTH_STATE_ISSUER,
+            "jti": uuid.uuid4().hex,
+        },
+        settings.secret_key.get_secret_value(),
+        algorithm="HS256",
+    )
+
+    assert oauth_client_from_state(state, "calendar", settings) == "mobile"
 
 
 def test_oauth_callback_treats_empty_error_as_absent(oauth_context):

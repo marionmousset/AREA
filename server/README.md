@@ -69,6 +69,7 @@ includes the overall `status` and a status for each dependency (for example,
 | `AREA_SECRET_KEY` | yes | Token signing key. No default on purpose: the app refuses to start without it |
 | `AREA_ENVIRONMENT` | no | `dev` (default), `test` or `prod` |
 | `AREA_CORS_ORIGINS` | no | Allowed web origins (JSON list) |
+| `AREA_WEB_URL` | no | Web frontend URL used after OAuth; defaults to `http://localhost:5173` |
 | `AREA_POLL_INTERVAL_SECONDS` | no | Poller interval in seconds; defaults to `30` |
 | `AREA_GOOGLE__CLIENT_ID` / `__CLIENT_SECRET` | no | Shared OAuth2 credentials for Google Calendar and Gmail subscriptions |
 | `AREA_MICROSOFT__CLIENT_ID` / `__CLIENT_SECRET` | no | OAuth2 credentials for Outlook subscriptions |

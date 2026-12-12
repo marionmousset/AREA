@@ -1,6 +1,7 @@
 import logging
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from urllib.parse import urlencode
 
 import httpx
@@ -20,6 +21,7 @@ OAUTH_STATE_PURPOSE = "service_oauth"
 OAUTH_STATE_LIFETIME = timedelta(minutes=10)
 TOKEN_REFRESH_LEEWAY = timedelta(seconds=60)
 HTTP_TIMEOUT = 10
+OAuthClient = Literal["web", "mobile"]
 
 
 class OAuthFlowError(Exception):
@@ -66,13 +68,19 @@ def _redirect_uri(settings: Settings, provider: OAuthProvider, service_id: str) 
     )
 
 
-def _state_token(user_id: uuid.UUID, service_id: str, settings: Settings) -> str:
+def _state_token(
+    user_id: uuid.UUID,
+    service_id: str,
+    settings: Settings,
+    client: OAuthClient,
+) -> str:
     now = datetime.now(UTC)
     return jwt.encode(
         {
             "sub": str(user_id),
             "service": service_id,
             "purpose": OAUTH_STATE_PURPOSE,
+            "client": client,
             "iat": now,
             "exp": now + OAUTH_STATE_LIFETIME,
             "iss": OAUTH_STATE_ISSUER,
@@ -83,14 +91,20 @@ def _state_token(user_id: uuid.UUID, service_id: str, settings: Settings) -> str
     )
 
 
-def authorization_url(db: Session, user: User, service_id: str, settings: Settings) -> str:
+def authorization_url(
+    db: Session,
+    user: User,
+    service_id: str,
+    settings: Settings,
+    client: OAuthClient = "mobile",
+) -> str:
     _get_enabled_service(db, service_id)
     provider = _get_provider(settings, service_id)
     params = {
         "client_id": provider.client_id,
         "redirect_uri": _redirect_uri(settings, provider, service_id),
         "response_type": "code",
-        "state": _state_token(user.id, service_id, settings),
+        "state": _state_token(user.id, service_id, settings, client),
     }
     if provider.scopes:
         params["scope"] = " ".join(provider.scopes)
@@ -100,7 +114,11 @@ def authorization_url(db: Session, user: User, service_id: str, settings: Settin
     return f"{provider.authorization_url}?{urlencode(params)}"
 
 
-def _state_user_id(state: str, service_id: str, settings: Settings) -> uuid.UUID:
+def _state_claims(
+    state: str,
+    service_id: str,
+    settings: Settings,
+) -> tuple[uuid.UUID, OAuthClient]:
     try:
         claims = jwt.decode(
             state,
@@ -111,11 +129,23 @@ def _state_user_id(state: str, service_id: str, settings: Settings) -> uuid.UUID
         )
         if claims["purpose"] != OAUTH_STATE_PURPOSE or claims["service"] != service_id:
             raise InvalidTokenError("Invalid OAuth state")
-        return uuid.UUID(claims["sub"])
+        client = claims.get("client", "mobile")
+        if client not in {"web", "mobile"}:
+            raise InvalidTokenError("Invalid OAuth client")
+        return uuid.UUID(claims["sub"]), client
     except (InvalidTokenError, ValueError, TypeError):
         raise OAuthFlowError(
             400, "invalid_oauth_state", "OAuth state is invalid or expired."
         ) from None
+
+
+def oauth_client_from_state(
+    state: str,
+    service_id: str,
+    settings: Settings,
+) -> OAuthClient:
+    _, client = _state_claims(state, service_id, settings)
+    return client
 
 
 def _request_token(provider: OAuthProvider, data: dict[str, str]) -> OAuthTokenResponse:
@@ -142,7 +172,7 @@ def complete_authorization(
     state: str,
     settings: Settings,
 ) -> Subscription:
-    user_id = _state_user_id(state, service_id, settings)
+    user_id, _ = _state_claims(state, service_id, settings)
     _get_enabled_service(db, service_id)
     user = db.get(User, user_id)
     if user is None or user.disabled_at is not None:
