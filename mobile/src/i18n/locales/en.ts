@@ -62,5 +62,10 @@ export const en = {
     notConnected: 'Not connected',
     connect: 'Connect',
     disconnect: 'Disconnect',
+    count: '{{actions}} actions - {{reactions}} reactions',
+    actions: 'Actions',
+    reactions: 'Reactions',
+    none: 'None',
+    close: 'Close',
   },
 } as const;

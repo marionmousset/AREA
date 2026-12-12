@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, Text, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,8 @@ export default function ServicesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Service whose detail sheet is open.
+  const [selected, setSelected] = useState<Service | null>(null);
 
   // Change de valeur à chaque « Réessayer » : relance l'effet.
   const [reloadKey, setReloadKey] = useState(0);
@@ -98,7 +100,11 @@ export default function ServicesScreen() {
         keyExtractor={(s) => s.id}
         contentContainerClassName="gap-3 p-4"
         renderItem={({ item }) => (
-          <View className="rounded-md border border-border p-4">
+          <Pressable
+            className="rounded-md border border-border p-4 active:opacity-70"
+            accessibilityRole="button"
+            onPress={() => setSelected(item)}
+          >
             <Text className="text-lg font-semibold text-foreground">{item.id}</Text>
             <Text className="text-muted-foreground">
               {!item.oauth
@@ -107,21 +113,66 @@ export default function ServicesScreen() {
                   ? t('services.connected')
                   : t('services.notConnected')}
             </Text>
-            {item.oauth && (
+            <Text className="mt-1 text-sm text-muted-foreground">
+              {t('services.count', {
+                actions: item.actions.length,
+                reactions: item.reactions.length,
+              })}
+            </Text>
+          </Pressable>
+        )}
+      />
+
+      <Modal
+        visible={selected !== null}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setSelected(null)}
+      >
+        {selected && (
+          <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-5 p-6">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-2xl font-bold text-foreground">{selected.id}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setSelected(null)}>
+                <Text className="text-primary">{t('services.close')}</Text>
+              </Pressable>
+            </View>
+
+            {(['actions', 'reactions'] as const).map((kind) => (
+              <View key={kind} className="gap-2">
+                <Text className="text-lg font-semibold text-foreground">
+                  {t(`services.${kind}`)}
+                </Text>
+                {selected[kind].length === 0 ? (
+                  <Text className="text-muted-foreground">{t('services.none')}</Text>
+                ) : (
+                  selected[kind].map((node) => (
+                    <View key={node.type} className="rounded-md border border-border p-3">
+                      <Text className="font-medium text-foreground">{node.type}</Text>
+                      <Text className="text-muted-foreground">{node.description}</Text>
+                    </View>
+                  ))
+                )}
+              </View>
+            ))}
+
+            {selected.oauth && (
               <Pressable
-                className="mt-3 h-11 items-center justify-center rounded-md bg-primary active:opacity-80 disabled:opacity-50"
+                className="h-12 items-center justify-center rounded-md bg-primary active:opacity-80 disabled:opacity-50"
                 accessibilityRole="button"
-                disabled={busyId === item.id}
-                onPress={() => (connected.has(item.id) ? disconnect(item.id) : connect(item.id))}
+                disabled={busyId === selected.id}
+                onPress={() =>
+                  connected.has(selected.id) ? disconnect(selected.id) : connect(selected.id)
+                }
               >
                 <Text className="font-medium text-primary-foreground">
-                  {connected.has(item.id) ? t('services.disconnect') : t('services.connect')}
+                  {connected.has(selected.id) ? t('services.disconnect') : t('services.connect')}
                 </Text>
               </Pressable>
             )}
-          </View>
+          </ScrollView>
         )}
-      />
+      </Modal>
     </SafeAreaView>
   );
 }
