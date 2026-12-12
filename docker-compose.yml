@@ -39,11 +39,13 @@ services:
       AREA_SMTP_PASSWORD: ${AREA_SMTP_PASSWORD:-}
       AREA_SMTP_STARTTLS: ${AREA_SMTP_STARTTLS:-true}
       AREA_EMAIL_FROM: ${AREA_EMAIL_FROM:-noreply@area.dev}
-      # OAuth2 credentials (Settings.google in app/core/config.py). Empty = provider disabled.
+      # OAuth2 credentials (Settings.google/microsoft/github in app/core/config.py). Empty = provider disabled.
       AREA_GOOGLE__CLIENT_ID: ${AREA_GOOGLE__CLIENT_ID:-}
       AREA_GOOGLE__CLIENT_SECRET: ${AREA_GOOGLE__CLIENT_SECRET:-}
       AREA_MICROSOFT__CLIENT_ID: ${AREA_MICROSOFT__CLIENT_ID:-}
       AREA_MICROSOFT__CLIENT_SECRET: ${AREA_MICROSOFT__CLIENT_SECRET:-}
+      AREA_GITHUB__CLIENT_ID: ${AREA_GITHUB__CLIENT_ID:-}
+      AREA_GITHUB__CLIENT_SECRET: ${AREA_GITHUB__CLIENT_SECRET:-}
     ports:
       - "${SERVER_PORT:-8080}:8000"
     depends_on:
