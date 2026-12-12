@@ -54,6 +54,7 @@ class Node(ABC):
     description: ClassVar[str]
     Params: ClassVar[type[BaseModel]]
     outputs: ClassVar[tuple[str, ...]] = ()
+    initial_poll_marks_seen: ClassVar[bool] = False
 
     @classmethod
     def validate(cls, params: dict[str, Any]) -> BaseModel:

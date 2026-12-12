@@ -18,7 +18,7 @@ class Workflow(Base):
     )
     name: Mapped[str] = mapped_column(String(100))
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
-    gmail_initialized: Mapped[bool] = mapped_column(
+    trigger_initialized: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
         server_default=false(),
