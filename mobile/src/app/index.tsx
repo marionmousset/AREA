@@ -6,5 +6,5 @@ export default function Index() {
   const { isLoading, isAuthenticated } = useAuth();
 
   if (isLoading) return <LoadingState />;
-  return <Redirect href={isAuthenticated ? '/settings' : '/login'} />;
+  return <Redirect href={isAuthenticated ? '/services' : '/login'} />;
 }

@@ -91,6 +91,11 @@ export default function Login() {
               <Text className="text-center text-sm text-primary">{t('login.link')}</Text>
             </Pressable>
           </Link>
+          <Link href="/settings" asChild>
+            <Pressable accessibilityRole="link">
+              <Text className="text-center text-sm text-primary">Changer de serveur</Text>
+            </Pressable>
+          </Link>
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -55,4 +55,17 @@ export const en = {
     email_delivery_failed: 'Could not send the confirmation email',
     validation_error: 'Check the form fields',
   },
+  services: {
+    empty: 'No services available',
+    noAuthNeeded: 'No connection needed',
+    connected: 'Connected',
+    notConnected: 'Not connected',
+    connect: 'Connect',
+    disconnect: 'Disconnect',
+    count: '{{actions}} actions - {{reactions}} reactions',
+    actions: 'Actions',
+    reactions: 'Reactions',
+    none: 'None',
+    close: 'Close',
+  },
 } as const;

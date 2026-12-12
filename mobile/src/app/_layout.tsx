@@ -19,7 +19,7 @@ export default function RootLayout() {
       <AuthProvider>
         <ThemeProvider value={NAV_THEME[scheme]}>
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-          <Stack />
+          <Stack screenOptions={{ headerShown: false }} />
           <PortalHost />
         </ThemeProvider>
       </AuthProvider>
