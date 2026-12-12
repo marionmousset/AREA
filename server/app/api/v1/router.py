@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, catalog, gmail, health, subscriptions, workflows
+from app.api.v1 import admin, auth, catalog, gmail, health, subscriptions, workflows
 
 api_router = APIRouter()
 api_router.include_router(health.router)
