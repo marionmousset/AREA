@@ -68,4 +68,9 @@ export const en = {
     none: 'None',
     close: 'Close',
   },
+  tabs: {
+    services: 'Services',
+    settings: 'Settings',
+    logout: 'Log out',
+  },
 } as const;
