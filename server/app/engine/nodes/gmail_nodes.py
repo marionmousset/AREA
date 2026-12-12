@@ -21,6 +21,7 @@ class GmailNewEmail(Node):
     description = "Triggers when a Gmail message matches the configured query."
     Params = GmailNewEmailParams
     outputs = ("id", "thread_id", "sender", "subject", "body")
+    initial_poll_marks_seen = True
 
     async def execute(
         self,

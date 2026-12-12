@@ -15,9 +15,7 @@ from app.engine.registry import NodeRegistry
 from app.engine.runner import run_workflow
 from app.engine.validation import validate_workflow
 from app.engine.workflow import WorkflowDefinition
-from app.hooks.calendar_observer import observe_calendar_events
-from app.hooks.gmail_observer import observe_gmail_messages
-from app.hooks.weather_observer import observe_weather
+from app.hooks.observer import observe_trigger
 from app.models.workflow import Workflow
 
 logger = logging.getLogger(__name__)
@@ -34,38 +32,7 @@ def _poll_workflow(
     definition = WorkflowDefinition.model_validate(workflow.definition)
     validate_workflow(definition, registry)
     trigger = definition.trigger
-
-    if trigger.type == "gmail.newemail":
-        params = registry.get(trigger.type).validate(trigger.params)
-        outputs = observe_gmail_messages(
-            db,
-            workflow.user_id,
-            workflow.id,
-            settings,
-            query=params.query,
-            max_results=100,
-        )
-    elif trigger.type == "calendar.event_created":
-        params = registry.get(trigger.type).validate(trigger.params)
-        outputs = observe_calendar_events(
-            db,
-            workflow.user_id,
-            workflow.id,
-            settings,
-            calendar_id=params.calendar_id,
-            query=params.query,
-            max_results=100,
-        )
-    elif trigger.type == "weather.temperature_above":
-        params = registry.get(trigger.type).validate(trigger.params)
-        outputs = observe_weather(
-            db,
-            workflow.id,
-            city=params.city,
-            threshold=params.threshold,
-        )
-    else:
-        return 0
+    outputs = observe_trigger(db, workflow, trigger, registry, settings)
 
     for event in outputs:
         asyncio.run(run_workflow(db, workflow, event.outputs, registry, settings))

@@ -5,9 +5,9 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.engine.node import TriggerEvent
-from app.hooks.calendar_observer import observe_calendar_events
-from app.hooks.gmail_observer import observe_gmail_messages
-from app.hooks.weather_observer import observe_weather
+from app.engine.nodes import build_registry
+from app.engine.workflow import NodeRef
+from app.hooks.observer import observe_trigger
 from app.models import HookEvent, User, Workflow
 
 
@@ -21,9 +21,31 @@ def make_workflow(db):
     return wf
 
 
+class FakeResult:
+    def __init__(self, inserted_ids):
+        self.inserted_ids = inserted_ids
+
+    def scalars(self):
+        return self
+
+    def all(self):
+        return self.inserted_ids
+
+
+class FakeDB:
+    def __init__(self, inserted_ids):
+        self.inserted_ids = inserted_ids
+
+    def execute(self, statement):
+        return FakeResult(self.inserted_ids)
+
+
+class FakeSettings:
+    def oauth_provider(self, service):
+        return None if service == "weather" else object()
+
+
 def test_same_event_twice_is_rejected(db):
-    """Un même event externe reçu deux fois pour un workflow n'est enregistré qu'une fois :
-    le hook ne déclenche pas l'action en double."""
     wf = make_workflow(db)
     db.add(HookEvent(workflow_id=wf.id, external_event_id="calendar-event-123"))
     db.flush()
@@ -34,8 +56,6 @@ def test_same_event_twice_is_rejected(db):
 
 
 def test_same_event_on_two_workflows_is_allowed(db):
-    """La contrainte porte sur le couple (workflow_id, external_event_id) :
-    le même event peut déclencher plusieurs workflows différents."""
     wf1 = make_workflow(db)
     wf2 = make_workflow(db)
     db.add(HookEvent(workflow_id=wf1.id, external_event_id="calendar-event-123"))
@@ -43,272 +63,106 @@ def test_same_event_on_two_workflows_is_allowed(db):
     db.flush()
 
 
-def test_gmail_observer_returns_only_inserted_messages(monkeypatch):
-    messages = [
-        {
-            "id": "message-1",
-            "thread_id": "thread-1",
-            "sender": "sender@example.com",
-            "subject": "First",
-            "body": "Body",
-        },
-        {
-            "id": "message-2",
-            "thread_id": "thread-2",
-            "sender": "sender@example.com",
-            "subject": "Second",
-            "body": "Body",
-        },
-    ]
-    monkeypatch.setattr(
-        "app.hooks.gmail_observer.list_messages",
-        lambda *args, **kwargs: {"messages": messages},
-    )
-
-    class FakeResult:
-        def scalars(self):
-            return self
-
-        def all(self):
-            return ["message-2"]
-
-    class FakeDB:
-        def execute(self, statement):
-            return FakeResult()
-
-        def get(self, model, object_id):
-            return SimpleNamespace(gmail_initialized=True)
-
-    observed = observe_gmail_messages(
-        FakeDB(),
-        uuid.uuid4(),
-        uuid.uuid4(),
-        object(),
-    )
-
-    assert observed == [
-        TriggerEvent(
-            id="message-2",
-            outputs={
-                "id": "message-2",
-                "thread_id": "thread-2",
-                "sender": "sender@example.com",
-                "subject": "Second",
-                "body": "Body",
-            },
-        )
-    ]
-
-
-def test_gmail_observer_returns_only_unseen_messages(db, monkeypatch):
-    wf = make_workflow(db)
-    user = db.get(User, wf.user_id)
-    assert user is not None
-    messages = [
-        {
-            "id": "message-1",
-            "thread_id": "thread-1",
-            "sender": "sender@example.com",
-            "subject": "First",
-            "body": "Body",
-        }
-    ]
-    wf.gmail_initialized = True
-    monkeypatch.setattr(
-        "app.hooks.gmail_observer.list_messages",
-        lambda *args, **kwargs: {"messages": messages},
-    )
-
-    observed = observe_gmail_messages(
-        db,
-        user.id,
-        wf.id,
-        object(),
-        query="in:inbox",
-    )
-    repeated = observe_gmail_messages(
-        db,
-        user.id,
-        wf.id,
-        object(),
-        query="in:inbox",
-    )
-
-    assert observed == [
-        TriggerEvent(
-            id="message-1",
-            outputs={
-                "id": "message-1",
-                "thread_id": "thread-1",
-                "sender": "sender@example.com",
-                "subject": "First",
-                "body": "Body",
-            },
-        )
-    ]
-    assert repeated == []
-
-
-def test_gmail_observer_initial_poll_marks_existing_messages_seen(monkeypatch):
-    workflow = SimpleNamespace(gmail_initialized=False)
-    messages = [
-        {
-            "id": f"message-{index}",
-            "thread_id": f"thread-{index}",
-            "sender": "sender@example.com",
-            "subject": f"Message {index}",
-            "body": "Body",
-        }
-        for index in range(100)
-    ]
-
-    class FakeResult:
-        def scalars(self):
-            return self
-
-        def all(self):
-            return ["message-new"]
-
-    class FakeDB:
-        def __init__(self):
-            self.execute_calls = 0
-
-        def get(self, model, object_id):
-            return workflow
-
-        def execute(self, statement):
-            self.execute_calls += 1
-            return FakeResult()
-
-    fake_db = FakeDB()
-    monkeypatch.setattr(
-        "app.hooks.gmail_observer.list_messages",
-        lambda *args, **kwargs: {"messages": messages},
-    )
-
-    observed = observe_gmail_messages(
-        fake_db,
-        uuid.uuid4(),
-        uuid.uuid4(),
-        object(),
-        query="in:inbox",
-    )
-
-    assert observed == []
-    assert workflow.gmail_initialized is True
-
-    new_message = {
-        "id": "message-new",
-        "thread_id": "thread-new",
-        "sender": "sender@example.com",
-        "subject": "New",
-        "body": "Body",
-    }
-    messages.append(new_message)
-
-    observed = observe_gmail_messages(
-        fake_db,
-        uuid.uuid4(),
-        uuid.uuid4(),
-        object(),
-        query="in:inbox",
-    )
-
-    assert observed == [
-        TriggerEvent(
-            id="message-new",
-            outputs={
-                "id": "message-new",
-                "thread_id": "thread-new",
-                "sender": "sender@example.com",
-                "subject": "New",
-                "body": "Body",
-            },
-        )
-    ]
-
-
-def test_calendar_observer_returns_only_inserted_events(monkeypatch):
+def test_generic_observer_returns_only_inserted_events(monkeypatch):
     events = [
-        {
-            "id": "event-1",
-            "summary": "Existing",
-            "description": "",
-            "location": "",
-            "html_link": "",
-            "start": "2026-12-11T10:00:00Z",
-            "end": "2026-12-11T11:00:00Z",
-            "created": "2026-12-10T10:00:00Z",
-            "updated": "2026-12-10T10:00:00Z",
-        },
-        {
-            "id": "event-2",
-            "summary": "New",
-            "description": "",
-            "location": "",
-            "html_link": "",
-            "start": "2026-12-12T10:00:00Z",
-            "end": "2026-12-12T11:00:00Z",
-            "created": "2026-12-11T16:00:00Z",
-            "updated": "2026-12-11T16:00:00Z",
-        },
+        TriggerEvent(id="message-1", outputs={"id": "message-1"}),
+        TriggerEvent(id="message-2", outputs={"id": "message-2"}),
+    ]
+    contexts = []
+
+    async def fake_execute(self, params, context):
+        contexts.append(context)
+        return events
+
+    monkeypatch.setattr("app.engine.nodes.gmail_nodes.GmailNewEmail.execute", fake_execute)
+    monkeypatch.setattr(
+        "app.hooks.observer.get_hook_access_token",
+        lambda *args: "access-token",
+    )
+
+    workflow = SimpleNamespace(
+        id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        trigger_initialized=True,
+    )
+    trigger = NodeRef(type="gmail.newemail", params={"query": "in:inbox"})
+    observed = observe_trigger(
+        FakeDB(["message-2"]),
+        workflow,
+        trigger,
+        build_registry(),
+        FakeSettings(),
+    )
+
+    assert observed == [events[1]]
+    assert contexts[0].access_token == "access-token"
+
+
+def test_generic_observer_initial_poll_marks_existing_events_seen(monkeypatch):
+    events = [
+        TriggerEvent(id="message-1", outputs={"id": "message-1"}),
+        TriggerEvent(id="message-2", outputs={"id": "message-2"}),
     ]
     monkeypatch.setattr(
-        "app.hooks.calendar_observer.list_events",
-        lambda *args, **kwargs: {"events": events},
+        "app.engine.nodes.gmail_nodes.GmailNewEmail.execute",
+        lambda *args: _async_result(events),
+    )
+    monkeypatch.setattr(
+        "app.hooks.observer.get_hook_access_token",
+        lambda *args: "access-token",
     )
 
-    class FakeResult:
-        def scalars(self):
-            return self
-
-        def all(self):
-            return ["event-2"]
-
-    class FakeDB:
-        def execute(self, statement):
-            return FakeResult()
-
-    observed = observe_calendar_events(
-        FakeDB(),
-        uuid.uuid4(),
-        uuid.uuid4(),
-        object(),
+    workflow = SimpleNamespace(
+        id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        trigger_initialized=False,
     )
+    trigger = NodeRef(type="gmail.newemail", params={"query": "in:inbox"})
+    db = FakeDB(["message-1"])
 
-    assert observed == [TriggerEvent(id="event-2", outputs=events[1])]
+    assert observe_trigger(db, workflow, trigger, build_registry(), FakeSettings()) == []
+    assert workflow.trigger_initialized is True
+
+    db.inserted_ids = ["message-2"]
+    assert observe_trigger(db, workflow, trigger, build_registry(), FakeSettings()) == [events[1]]
 
 
-def test_weather_observer_returns_only_inserted_event(monkeypatch):
+def test_generic_observer_uses_empty_token_for_non_oauth_trigger(monkeypatch):
     event = TriggerEvent(
         id="Rennes-2026-12-12",
         outputs={"city": "Rennes", "temperature": 25.0},
     )
+    contexts = []
 
     async def fake_execute(self, params, context):
+        contexts.append(context)
         return [event]
 
     monkeypatch.setattr(
-        "app.hooks.weather_observer.TemperatureAbove.execute",
+        "app.engine.nodes.weather_nodes.TemperatureAbove.execute",
         fake_execute,
     )
+    workflow = SimpleNamespace(
+        id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        trigger_initialized=True,
+    )
+    trigger = NodeRef(
+        type="weather.temperature_above",
+        params={"city": "Rennes", "threshold": 20},
+    )
 
-    class FakeResult:
-        def scalars(self):
-            return self
-
-        def all(self):
-            return [event.id]
-
-    class FakeDB:
-        def execute(self, statement):
-            return FakeResult()
-
-    observed = observe_weather(
-        FakeDB(),
-        uuid.uuid4(),
-        city="Rennes",
-        threshold=20,
+    observed = observe_trigger(
+        FakeDB([event.id]),
+        workflow,
+        trigger,
+        build_registry(),
+        FakeSettings(),
     )
 
     assert observed == [event]
+    assert contexts[0].access_token == ""
+
+
+async def _async_result(value):
+    return value
