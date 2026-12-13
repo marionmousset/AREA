@@ -43,6 +43,7 @@ export default function WorkflowsPage() {
   return (
       <>
         <h1>{t('pages.workflows')}</h1>
+        <Link to="/workflows/new">{t('workflows.create.new')}</Link>
         {actionError && <FormError>{actionError}</FormError>}
         <QueryState isPending={isPending} error={error} data={data}>
           {(workflows) =>

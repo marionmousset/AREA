@@ -105,7 +105,6 @@
         "reactionRequired": "Add at least one reaction and choose its type.",
         "generic": "Could not create the workflow. Please try again."
       }
-    }
   },
     "enabled": "Enabled",
     "disabled": "Disabled",
