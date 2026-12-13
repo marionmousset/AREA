@@ -83,6 +83,28 @@
       "description": "Cette action est irréversible. Le workflow cessera de s'exécuter.",
       "confirm": "Supprimer",
       "cancel": "Annuler"
+    },
+    "create": {
+      "new": "Nouveau workflow",
+      "title": "Nouveau workflow",
+      "name": "Nom",
+      "trigger": "Déclencheur",
+      "triggerType": "Quand ceci arrive",
+      "choose": "Choisir…",
+      "reactions": "Réactions",
+      "reaction": "Réaction {{n}}",
+      "addReaction": "Ajouter une réaction",
+      "removeReaction": "Retirer",
+      "variables": "Variables utilisables dans les champs :",
+      "required": "(obligatoire)",
+      "submit": "Créer le workflow",
+      "cancel": "Annuler",
+      "errors": {
+        "nameRequired": "Donnez un nom au workflow.",
+        "triggerRequired": "Choisissez un déclencheur.",
+        "reactionRequired": "Ajoutez au moins une réaction et choisissez son type.",
+        "generic": "Impossible de créer le workflow. Réessayez."
+      }
     }
     },
   "services": {
@@ -91,7 +113,7 @@
     "noConnectionNeeded": "Aucune connexion requise",
     "connect": "Connecter",
     "disconnect": "Déconnecter",
-    "counts": "{{actions}} actions · {{reactions}} réactions",
+    "counts": "{{actions}} actions - {{reactions}} réactions",
     "connectSuccess": "{{service}} est maintenant connecté.",
     "connectError": "Impossible de connecter {{service}}. Réessayez.",
     "disconnectError": "Impossible de déconnecter {{service}}. Réessayez."
