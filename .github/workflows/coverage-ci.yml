@@ -1,0 +1,148 @@
+name: Coverage CI
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - "web/**"
+      - "mobile/**"
+      - "packages/**"
+      - "package-lock.json"
+      - ".github/scripts/coverage-table.mjs"
+      - ".github/workflows/coverage-ci.yml"
+      - ".github/workflows/front-tests-ci.yml"
+  push:
+    branches: [main]
+
+concurrency:
+  group: coverage-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: area_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d area_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      AREA_ENVIRONMENT: test
+      AREA_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
+      AREA_TEST_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/area_test
+      AREA_SECRET_KEY: ci-only-not-a-secret-with-32-bytes
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/pyproject.toml
+
+      - name: Install
+        run: pip install -e ".[dev]"
+
+      - name: Tests with coverage
+        run: pytest --ignore=tests/test_contract.py --cov=app --cov-branch --cov-report=
+
+      - name: Totals for the global table
+        if: ${{ !cancelled() && hashFiles('server/.coverage') != '' }}
+        run: coverage json -o coverage-totals.json
+
+      - name: Upload totals
+        if: ${{ !cancelled() && hashFiles('server/coverage-totals.json') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-coverage-totals
+          path: server/coverage-totals.json
+          retention-days: 1
+
+  front:
+    name: Front
+    uses: ./.github/workflows/front-tests-ci.yml
+    permissions:
+      contents: read
+      pull-requests: write
+
+  total:
+    name: Total coverage
+    needs: [server, front]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: "*-coverage-totals"
+          path: totals
+
+      - name: Total coverage in the job summary
+        run: |
+          parts=()
+          for part in server:Server web:Web mobile:Mobile; do
+            file="totals/${part%%:*}-coverage-totals/coverage-totals.json"
+            if [ -f "$file" ]; then
+              parts+=("${part#*:}=$file")
+            else
+              echo "::warning::No coverage for ${part#*:} (its tests failed or did not run)."
+            fi
+          done
+          if [ ${#parts[@]} -eq 0 ]; then
+            echo "::error::No coverage report was produced."
+            exit 1
+          fi
+          {
+            echo "## Total coverage (server + web + mobile)"
+            echo
+            node .github/scripts/coverage-table.mjs total "${parts[@]}"
+          } | tee coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment coverage on the pull request
+        if: >-
+          ${{ !cancelled()
+          && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && hashFiles('coverage.md') != '' }}
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- total-coverage -->';
+            const body = `${marker}\n${fs.readFileSync('coverage.md', 'utf8')}`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
