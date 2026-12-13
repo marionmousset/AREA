@@ -1,0 +1,126 @@
+name: Front Tests CI
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - "mobile/**"
+      - "packages/**"
+      - "package-lock.json"
+      - ".github/scripts/coverage-table.mjs"
+      - ".github/workflows/front-tests-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "mobile/**"
+      - "packages/**"
+      - "package-lock.json"
+      - ".github/scripts/coverage-table.mjs"
+      - ".github/workflows/front-tests-ci.yml"
+  workflow_call:
+
+concurrency:
+  group: ${{ github.workflow }}-front-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.label }} tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: web
+            label: Web
+            install-dir: .
+            lockfile: package-lock.json
+            test: npx vitest run --coverage
+          - app: mobile
+            label: Mobile
+            install-dir: mobile
+            lockfile: mobile/package-lock.json
+            test: >
+              npx jest --ci --coverage
+              --coverageReporters=text
+              --coverageReporters=json
+              --coverageReporters=html
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.lockfile }}
+
+      - name: Install
+        run: npm ci
+        working-directory: ${{ matrix.install-dir }}
+
+      - name: Tests with coverage
+        run: ${{ matrix.test }}
+
+      - name: Coverage report in the job summary
+        if: ${{ !cancelled() && hashFiles(format('{0}/coverage/coverage-final.json', matrix.app)) != '' }}
+        run: |
+          {
+            echo "## ${{ matrix.label }} coverage"
+            echo
+            node ../.github/scripts/coverage-table.mjs files \
+              coverage/coverage-final.json . coverage-totals.json
+          } | tee coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() && hashFiles(format('{0}/coverage/coverage-final.json', matrix.app)) != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.app }}-coverage-html
+          path: ${{ matrix.app }}/coverage
+          retention-days: 14
+
+      - name: Upload totals for Coverage CI
+        if: ${{ !cancelled() && hashFiles(format('{0}/coverage-totals.json', matrix.app)) != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.app }}-coverage-totals
+          path: ${{ matrix.app }}/coverage-totals.json
+          retention-days: 1
+
+      - name: Comment coverage on the pull request
+        if: >-
+          ${{ !cancelled()
+          && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && hashFiles(format('{0}/coverage.md', matrix.app)) != '' }}
+        uses: actions/github-script@v9
+        env:
+          REPORT: ${{ matrix.app }}/coverage.md
+          MARKER: <!-- ${{ matrix.app }}-coverage -->
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = process.env.MARKER;
+            const body = `${marker}\n${fs.readFileSync(process.env.REPORT, 'utf8')}`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
