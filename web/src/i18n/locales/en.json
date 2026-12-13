@@ -106,6 +106,15 @@
         "generic": "Could not create the workflow. Please try again."
       }
     }
+  },
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable",
+    "disable": "Disable",
+    "empty": "No workflows yet.",
+    "createdAt": "Created on {{date}}",
+    "toggleError": "Could not update the workflow. Please try again.",
+    "deleteError": "Could not delete the workflow. Please try again."
 },
   "services": {
     "connected": "Connected",

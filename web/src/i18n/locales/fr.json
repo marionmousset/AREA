@@ -107,6 +107,15 @@
       }
     }
     },
+    "enabled": "Activé",
+    "disabled": "Désactivé",
+    "enable": "Activer",
+    "disable": "Désactiver",
+    "empty": "Aucun workflow pour l'instant.",
+    "createdAt": "Créé le {{date}}",
+    "toggleError": "Impossible de modifier le workflow. Réessayez.",
+    "deleteError": "Impossible de supprimer le workflow. Réessayez."
+    },
   "services": {
     "connected": "Connecté",
     "notConnected": "Non connecté",
