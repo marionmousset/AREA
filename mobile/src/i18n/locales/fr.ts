@@ -68,4 +68,9 @@ export const fr = {
     none: 'Aucune',
     close: 'Fermer',
   },
+  tabs: {
+    services: 'Services',
+    settings: 'Réglages',
+    logout: 'Déconnexion',
+  },
 } as const;
