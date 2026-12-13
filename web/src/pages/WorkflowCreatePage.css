@@ -1,0 +1,94 @@
+.workflow-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-width: 40rem;
+    margin-top: 1.5rem;
+}
+
+.workflow-form-field,
+.node-param {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.workflow-form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid #e2e2e2;
+    border-radius: 0.75rem;
+}
+
+.workflow-form-section legend {
+    padding: 0 0.25rem;
+    font-weight: 600;
+}
+
+.workflow-form-reaction {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px dashed #ccc;
+    border-radius: 0.5rem;
+}
+
+.node-params {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.node-param-required,
+.node-param-help {
+    color: #555;
+    font-size: 0.8rem;
+}
+
+.workflow-form-variables code {
+    margin-right: 0.5rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    background: #f1f1f1;
+}
+
+.workflow-form-errors {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.workflow-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+}
+
+.workflow-form-submit,
+.workflow-form-secondary {
+    align-self: flex-start;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.5rem;
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid #1d4ed8;
+}
+
+.workflow-form-submit {
+    background: #1d4ed8;
+    color: #fff;
+}
+
+.workflow-form-secondary {
+    background: transparent;
+    color: #1d4ed8;
+}
+
+.workflow-form-submit:focus-visible,
+.workflow-form-secondary:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 2px;
+}

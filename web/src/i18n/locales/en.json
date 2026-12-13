@@ -85,6 +85,28 @@
     "confirm": "Delete",
     "cancel": "Cancel"
   },
+    "create": {
+      "new": "New workflow",
+      "title": "New workflow",
+      "name": "Name",
+      "trigger": "Trigger",
+      "triggerType": "When this happens",
+      "choose": "Choose…",
+      "reactions": "Reactions",
+      "reaction": "Reaction {{n}}",
+      "addReaction": "Add a reaction",
+      "removeReaction": "Remove",
+      "variables": "Variables you can use in the fields:",
+      "required": "(required)",
+      "submit": "Create workflow",
+      "cancel": "Cancel",
+      "errors": {
+        "nameRequired": "Give the workflow a name.",
+        "triggerRequired": "Choose a trigger.",
+        "reactionRequired": "Add at least one reaction and choose its type.",
+        "generic": "Could not create the workflow. Please try again."
+      }
+  },
     "enabled": "Enabled",
     "disabled": "Disabled",
     "enable": "Enable",
@@ -100,7 +122,7 @@
     "noConnectionNeeded": "No connection needed",
     "connect": "Connect",
     "disconnect": "Disconnect",
-    "counts": "{{actions}} actions · {{reactions}} reactions",
+    "counts": "{{actions}} actions - {{reactions}} reactions",
     "connectSuccess": "{{service}} is now connected.",
     "connectError": "Could not connect {{service}}. Please try again.",
     "disconnectError": "Could not disconnect {{service}}. Please try again."
