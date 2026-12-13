@@ -39,8 +39,14 @@ Connecter un service (`gmail`, `calendar`...) : ouvrir l'`url` renvoyée dans le
 L'erreur finale sur `mobile://services` est normale.
 
 ```bash
+docker compose up -d --force-recreate server
 curl -s "http://localhost:8080/api/v1/subscriptions/<service>/authorize?format=json" \
   -H "Authorization: Bearer $TOKEN"
+```
+
+if dont work try:
+```
+docker compose run --rm server python -m app.seed
 ```
 
 Lister les services connectés :

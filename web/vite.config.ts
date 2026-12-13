@@ -8,9 +8,21 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/test/**', 'src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],
-      reporter: ['text', 'json', 'html'],
+      reporter: ['text', 'html'],
+      exclude: [
+        'src/main.tsx',
+        'src/vite-env.d.ts',
+        'src/i18n/locales/**',
+        'src/**/*.test.tsx',
+        'tests/**',
+        'dist/**',
+      ],
+      thresholds: {
+        lines: 70,
+        statements: 70,
+        functions: 70,
+        branches: 60,
+      },
     },
   },
 })
