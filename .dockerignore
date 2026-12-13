@@ -3,4 +3,5 @@
 .venv
 .git
 node_modules
+**/dist
 __pycache__

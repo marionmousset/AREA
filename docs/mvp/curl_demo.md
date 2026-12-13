@@ -47,6 +47,7 @@ curl -s "http://localhost:8080/api/v1/subscriptions/<service>/authorize?format=j
 if dont work try:
 ```
 docker compose run --rm server python -m app.seed
+docker compose up -d --force-recreate server
 ```
 
 Lister les services connectés :
